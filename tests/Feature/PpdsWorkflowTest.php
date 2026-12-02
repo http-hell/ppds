@@ -96,6 +96,114 @@ class PpdsWorkflowTest extends TestCase
         ]);
     }
 
+    public function test_medicine_duplicates_use_normalized_product_details_and_unique_skus(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $product = [
+            'medicine_brand' => 'Brand A',
+            'generic_name' => 'Losartan',
+            'dosage_mg' => 50,
+            'dosage_form' => 'Tablet',
+            'stock_quantity' => 10,
+            'unit_price' => 4.50,
+        ];
+        $createMedicine = function (string $sku, array $overrides = []) use ($product) {
+            return $this->post('/medicines', [
+                ...$product,
+                ...$overrides,
+                'medicine_sku' => $sku,
+            ]);
+        };
+
+        $createMedicine('losartan-50')->assertRedirect(route('medicines.index'));
+        $createMedicine('losartan-25', ['dosage_mg' => 25])
+            ->assertRedirect(route('medicines.index'));
+        $createMedicine('losartan-brand-b', ['medicine_brand' => 'Brand B'])
+            ->assertRedirect(route('medicines.index'));
+        $createMedicine('losartan-capsule', ['dosage_form' => 'Capsule'])
+            ->assertRedirect(route('medicines.index'));
+
+        $this->from('/medicines/create')->post('/medicines', [
+            ...$product,
+            'medicine_sku' => 'losartan-duplicate',
+            'generic_name' => '  LOSARTAN ',
+            'medicine_brand' => ' brand   a ',
+            'dosage_form' => ' TABLET ',
+        ])
+            ->assertRedirect('/medicines/create')
+            ->assertSessionHasErrors([
+                'generic_name' => 'This medicine already exists with the same details.',
+            ]);
+
+        $this->from('/medicines/create')->post('/medicines', [
+            ...$product,
+            'medicine_sku' => 'LOSARTAN-50',
+            'dosage_mg' => 75,
+        ])
+            ->assertRedirect('/medicines/create')
+            ->assertSessionHasErrors('medicine_sku');
+
+        $medicine = Medicine::where('medicine_sku', 'LOSARTAN-50')->firstOrFail();
+        $this->put(route('medicines.update', $medicine), [
+            ...$product,
+            'medicine_sku' => 'losartan-50',
+            'generic_name' => ' LOSARTAN ',
+            'medicine_brand' => ' BRAND   A ',
+            'dosage_form' => ' TABLET ',
+        ])->assertRedirect(route('medicines.index'));
+
+        $this->from(route('medicines.edit', $medicine))->put(route('medicines.update', $medicine), [
+            ...$product,
+            'medicine_sku' => 'losartan-50',
+            'dosage_mg' => 25,
+        ])
+            ->assertRedirect(route('medicines.edit', $medicine))
+            ->assertSessionHasErrors([
+                'generic_name' => 'This medicine already exists with the same details.',
+            ]);
+    }
+
+    public function test_blank_brand_duplicates_are_checked_and_soft_deleted_details_are_ignored(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $product = [
+            'medicine_brand' => '',
+            'generic_name' => 'Metformin',
+            'dosage_mg' => 500,
+            'dosage_form' => 'Tablet',
+            'stock_quantity' => 10,
+            'unit_price' => 1.50,
+        ];
+        $this->post('/medicines', [
+            ...$product,
+            'medicine_sku' => 'METFORMIN-ONE',
+        ])->assertRedirect(route('medicines.index'));
+
+        $medicine = Medicine::where('medicine_sku', 'METFORMIN-ONE')->firstOrFail();
+
+        $this->from('/medicines/create')->post('/medicines', [
+            ...$product,
+            'medicine_brand' => '   ',
+            'medicine_sku' => 'METFORMIN-DUPLICATE',
+        ])
+            ->assertRedirect('/medicines/create')
+            ->assertSessionHasErrors([
+                'generic_name' => 'This medicine already exists with the same details.',
+            ]);
+
+        $medicine->delete();
+
+        $this->post('/medicines', [
+            ...$product,
+            'medicine_sku' => 'METFORMIN-ACTIVE',
+        ])->assertRedirect(route('medicines.index'));
+
+        $this->assertSame(1, Medicine::count());
+        $this->assertSame('', Medicine::firstOrFail()->medicine_brand);
+    }
+
     public function test_medicine_price_must_be_between_zero_and_ten_thousand(): void
     {
         $this->actingAs(User::factory()->create());
@@ -352,6 +460,67 @@ class PpdsWorkflowTest extends TestCase
 
         $this->assertSame(3, $medicine->fresh()->stock_quantity);
         $this->assertSame(0, DispenseRecord::count());
+    }
+
+    public function test_dispensing_quantity_must_be_a_positive_integer_within_stock(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $patient = Patient::create(['patient_name' => 'Quantity Validation Patient']);
+        $doctor = Doctor::create([
+            'doctor_license_no' => 'DR-QUANTITY-VALIDATION',
+            'doctor_name' => 'Quantity Validation Doctor',
+        ]);
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-QUANTITY-VALIDATION',
+            'medicine_brand' => 'Quantity Validation Medicine',
+            'generic_name' => 'Generic medicine',
+            'dosage_mg' => 100,
+            'stock_quantity' => 42,
+            'unit_price' => 4.50,
+        ]);
+        $dispenseDate = now(config('app.timezone'))->toDateString();
+        $payload = [
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'dispense_date' => $dispenseDate,
+        ];
+
+        foreach ([0, -5, 1.5, '1e100'] as $quantity) {
+            $this->postJson(route('dispense-records.store'), [
+                ...$payload,
+                'items' => [[
+                    'medicine_id' => $medicine->id,
+                    'quantity_dispensed' => $quantity,
+                ]],
+            ])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('items.0.quantity_dispensed');
+        }
+
+        $this->postJson(route('dispense-records.store'), [
+            ...$payload,
+            'items' => [[
+                'medicine_id' => $medicine->id,
+                'quantity_dispensed' => 43,
+            ]],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('items');
+
+        $this->assertSame(42, $medicine->fresh()->stock_quantity);
+        $this->assertSame(0, DispenseRecord::count());
+
+        $this->post(route('dispense-records.store'), [
+            ...$payload,
+            'items' => [[
+                'medicine_id' => $medicine->id,
+                'quantity_dispensed' => 42,
+            ]],
+        ])->assertRedirect(route('dispense-records.index'));
+
+        $record = DispenseRecord::with('items')->firstOrFail();
+        $this->assertSame('189.00', $record->items->first()->total_price);
+        $this->assertSame(0, $medicine->fresh()->stock_quantity);
     }
 
     public function test_dispensing_date_is_limited_to_today_through_one_calendar_month(): void

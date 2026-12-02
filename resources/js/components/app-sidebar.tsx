@@ -5,6 +5,7 @@ import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
 import { ClipboardList, LayoutDashboard, Pill, Stethoscope, Users } from 'lucide-react';
 import AppLogo from './app-logo';
+import AppLogoIcon from './app-logo-icon';
 
 const mainNavItems: NavItem[] = [
     {
@@ -42,8 +43,9 @@ export function AppSidebar() {
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" className="h-14" asChild>
                             <Link href={route('dashboard')} prefetch>
-                                <span className="flex min-w-0 flex-1 items-center px-1">
-                                    <AppLogo className="h-8 max-w-full" />
+                                <span className="flex min-w-0 flex-1 items-center px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+                                    <AppLogo className="h-8 max-w-full group-data-[collapsible=icon]:hidden" />
+                                    <AppLogoIcon className="hidden size-4 shrink-0 group-data-[collapsible=icon]:block" />
                                 </span>
                             </Link>
                         </SidebarMenuButton>

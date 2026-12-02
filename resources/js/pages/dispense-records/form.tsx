@@ -43,6 +43,13 @@ interface Doctor {
     doctor_license_no: string;
 }
 
+interface SavePersonResponse {
+    patient?: Patient;
+    doctor?: Doctor;
+    errors?: Record<string, string | string[]>;
+    message?: string;
+}
+
 interface Medicine {
     id: number;
     medicine_sku: string;
@@ -97,6 +104,31 @@ function RequiredLabel({ htmlFor, children }: { htmlFor: string; children: React
             {children} <span className="text-destructive" aria-label="required">*</span>
         </Label>
     );
+}
+
+function unitPriceInCents(price: string): bigint {
+    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(price);
+    if (!match) {
+        throw new Error(`Invalid medicine unit price: ${price}`);
+    }
+
+    return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'));
+}
+
+function formatCurrencyCents(cents: bigint): string {
+    const whole = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const fraction = (cents % 100n).toString().padStart(2, '0');
+
+    return `₱${whole}.${fraction}`;
+}
+
+function isValidQuantity(value: string, available: number): boolean {
+    if (!/^[1-9]\d*$/.test(value)) {
+        return false;
+    }
+
+    const quantity = Number(value);
+    return Number.isSafeInteger(quantity) && quantity <= available;
 }
 
 interface PersonOption {
@@ -326,14 +358,20 @@ export default function DispenseForm({
             })) ?? [{ medicine_id: '', quantity_dispensed: '1' }],
     });
 
-    const total = useMemo(
+    const estimatedTotalCents = useMemo(
         () =>
             data.items.reduce((sum, item) => {
                 const medicine = medicines.find((m) => String(m.id) === item.medicine_id);
-                const quantity = Number(item.quantity_dispensed);
-                return sum + (medicine && Number.isFinite(quantity) ? Number(medicine.unit_price) * quantity : 0);
-            }, 0),
-        [data.items, medicines],
+                if (!medicine || !isValidQuantity(item.quantity_dispensed, availableStock(medicine))) {
+                    return sum;
+                }
+
+                return (
+                    sum +
+                    unitPriceInCents(medicine.unit_price) * BigInt(item.quantity_dispensed)
+                );
+            }, 0n),
+        [data.items, medicines, record],
     );
 
     function updateItem(index: number, patch: Partial<ItemFormData>) {
@@ -401,19 +439,82 @@ export default function DispenseForm({
     ) {
         setPersonProcessing(true);
         setPersonErrors({});
-        const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
         try {
-            const response = await fetch(url, {
-                method,
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    ...(token ? { 'X-CSRF-TOKEN': token } : {}),
-                },
-                body: JSON.stringify(payload),
-            });
-            const result = await response.json().catch(() => ({}));
+            const sendRequest = (token: string) =>
+                fetch(url, {
+                    method,
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': token,
+                    },
+                    body: JSON.stringify(payload),
+                });
+            const refreshCsrfToken = async () => {
+                const response = await fetch(window.location.href, {
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { Accept: 'text/html' },
+                });
+                const currentPath = window.location.pathname;
+
+                if (
+                    response.redirected &&
+                    new URL(response.url).pathname !== currentPath
+                ) {
+                    return null;
+                }
+
+                const html = await response.text();
+                const page = new DOMParser().parseFromString(html, 'text/html');
+                const refreshedToken =
+                    page.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+
+                if (refreshedToken) {
+                    const currentMeta =
+                        document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
+                    if (currentMeta) currentMeta.content = refreshedToken;
+                }
+
+                return refreshedToken || null;
+            };
+
+            let token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+            if (!token) {
+                setPersonErrors({
+                    general: 'Unable to verify your session. Refresh the page and try again.',
+                });
+                return;
+            }
+
+            let response = await sendRequest(token);
+            if (response.status === 419) {
+                const refreshedToken = await refreshCsrfToken();
+                if (refreshedToken && refreshedToken !== token) {
+                    token = refreshedToken;
+                    response = await sendRequest(token);
+                }
+            }
+
+            if (response.status === 419 || response.redirected) {
+                setPersonErrors({
+                    general:
+                        'Your session has expired or changed. Your entries are still here; refresh or sign in again, then retry.',
+                });
+                return;
+            }
+
+            const contentType = response.headers.get('content-type') ?? '';
+            if (!contentType.includes('application/json')) {
+                setPersonErrors({
+                    general: 'The server returned an unexpected response. Please retry.',
+                });
+                return;
+            }
+
+            const result = (await response.json()) as SavePersonResponse;
 
             if (!response.ok) {
                 const validationErrors = result.errors ?? {};
@@ -422,9 +523,9 @@ export default function DispenseForm({
                     Object.fromEntries(
                         Object.entries(validationErrors).map(([key, value]) => [
                             key,
-                            Array.isArray(value) ? value[0] : String(value),
+                            Array.isArray(value) ? value[0] : value,
                         ]),
-                    ) as Record<string, string>,
+                    ),
                 );
                 if (!hasValidationErrors) {
                     setPersonErrors({
@@ -438,7 +539,11 @@ export default function DispenseForm({
             }
 
             if (type === 'patient') {
-                const patient = result.patient as Patient;
+                const patient = result.patient;
+                if (!patient) {
+                    setPersonErrors({ general: 'The server did not return the saved patient.' });
+                    return;
+                }
                 setPatientOptions((current) => {
                     const exists = current.some((item) => item.id === patient.id);
                     const next = exists
@@ -449,7 +554,11 @@ export default function DispenseForm({
                 setData('patient_id', String(patient.id));
                 setPatientDialogOpen(false);
             } else {
-                const doctor = result.doctor as Doctor;
+                const doctor = result.doctor;
+                if (!doctor) {
+                    setPersonErrors({ general: 'The server did not return the saved doctor.' });
+                    return;
+                }
                 setDoctorOptions((current) => {
                     const exists = current.some((item) => item.id === doctor.id);
                     const next = exists
@@ -460,8 +569,13 @@ export default function DispenseForm({
                 setData('doctor_id', String(doctor.id));
                 setDoctorDialogOpen(false);
             }
-        } catch {
-            setPersonErrors({ general: 'Unable to save the record. Please try again.' });
+        } catch (error) {
+            setPersonErrors({
+                general:
+                    error instanceof TypeError
+                        ? 'Unable to reach the server. Check your connection and retry.'
+                        : 'Unable to save the record. Please try again.',
+            });
         } finally {
             setPersonProcessing(false);
         }
@@ -470,7 +584,9 @@ export default function DispenseForm({
     function submitPatient(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         void savePerson(
-            editingPatient ? route('patients.update', editingPatient.id) : route('patients.store'),
+            editingPatient
+                ? route('patients.update', editingPatient.id, false)
+                : route('patients.store', {}, false),
             editingPatient ? 'PUT' : 'POST',
             { patient_name: patientName },
             'patient',
@@ -480,7 +596,9 @@ export default function DispenseForm({
     function submitDoctor(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         void savePerson(
-            editingDoctor ? route('doctors.update', editingDoctor.id) : route('doctors.store'),
+            editingDoctor
+                ? route('doctors.update', editingDoctor.id, false)
+                : route('doctors.store', {}, false),
             editingDoctor ? 'PUT' : 'POST',
             { doctor_name: doctorName, doctor_license_no: doctorLicense },
             'doctor',
@@ -716,13 +834,26 @@ export default function DispenseForm({
                                                 </RequiredLabel>
                                                 <Select
                                                     value={item.medicine_id}
-                                                    onValueChange={(value) =>
+                                                    onValueChange={(value) => {
+                                                        const nextMedicine = medicines.find(
+                                                            (medicine) =>
+                                                                String(medicine.id) === value,
+                                                        );
+                                                        const nextAvailable = nextMedicine
+                                                            ? availableStock(nextMedicine)
+                                                            : 0;
                                                         updateItem(index, {
                                                             medicine_id: value,
-                                                            quantity_dispensed:
-                                                                item.quantity_dispensed || '1',
-                                                        })
-                                                    }
+                                                            quantity_dispensed: isValidQuantity(
+                                                                item.quantity_dispensed,
+                                                                nextAvailable,
+                                                            )
+                                                                ? item.quantity_dispensed
+                                                                : nextAvailable > 0
+                                                                  ? '1'
+                                                                  : '',
+                                                        });
+                                                    }}
                                                 >
                                                     <SelectTrigger
                                                         id={`medicine-${index}`}
@@ -776,20 +907,38 @@ export default function DispenseForm({
                                                 </RequiredLabel>
                                                 <Input
                                                     id={`quantity-${index}`}
-                                                    type="number"
+                                                    type="text"
                                                     inputMode="numeric"
-                                                    min="1"
-                                                    max={
-                                                        selectedMedicine ? available : undefined
-                                                    }
-                                                    step="1"
+                                                    pattern="[1-9][0-9]*"
+                                                    maxLength={Math.max(String(available).length, 1)}
                                                     required
                                                     value={item.quantity_dispensed}
-                                                    onChange={(event) =>
-                                                        updateItem(index, {
-                                                            quantity_dispensed: event.target.value,
-                                                        })
-                                                    }
+                                                    onChange={(event) => {
+                                                        const value = event.target.value;
+                                                        if (value === '') {
+                                                            updateItem(index, {
+                                                                quantity_dispensed: '',
+                                                            });
+                                                        } else if (isValidQuantity(value, available)) {
+                                                            updateItem(index, {
+                                                                quantity_dispensed: value,
+                                                            });
+                                                        }
+                                                    }}
+                                                    onPaste={(event) => {
+                                                        const input = event.currentTarget;
+                                                        const pasted = event.clipboardData.getData('text');
+                                                        const start = input.selectionStart ?? 0;
+                                                        const end = input.selectionEnd ?? input.value.length;
+                                                        const nextValue =
+                                                            input.value.slice(0, start) +
+                                                            pasted +
+                                                            input.value.slice(end);
+
+                                                        if (!isValidQuantity(nextValue, available)) {
+                                                            event.preventDefault();
+                                                        }
+                                                    }}
                                                 />
                                                 <p className="text-xs text-muted-foreground">
                                                     {selectedMedicine
@@ -812,15 +961,19 @@ export default function DispenseForm({
                                                         : ''}{' '}
                                                     · {selectedMedicine.dosage_mg} mg · SKU{' '}
                                                     {selectedMedicine.medicine_sku} ·{' '}
-                                                    {Number(selectedMedicine.unit_price).toFixed(2)}{' '}
+                                                    {formatCurrencyCents(
+                                                        unitPriceInCents(selectedMedicine.unit_price),
+                                                    )}{' '}
                                                     per unit
                                                 </span>
                                                 <span className="font-semibold tabular-nums">
                                                     Line total:{' '}
-                                                    {(
-                                                        Number(selectedMedicine.unit_price) *
-                                                        Number(item.quantity_dispensed || 0)
-                                                    ).toFixed(2)}
+                                                    {formatCurrencyCents(
+                                                        isValidQuantity(item.quantity_dispensed, available)
+                                                            ? unitPriceInCents(selectedMedicine.unit_price) *
+                                                                  BigInt(item.quantity_dispensed)
+                                                            : 0n,
+                                                    )}
                                                 </span>
                                             </div>
                                         )}
@@ -849,7 +1002,7 @@ export default function DispenseForm({
                             <div>
                                 <p className="text-sm text-muted-foreground">Estimated total</p>
                                 <p className="text-2xl font-semibold tabular-nums">
-                                    {total.toFixed(2)}
+                                    {formatCurrencyCents(estimatedTotalCents)}
                                 </p>
                             </div>
                             <p className="max-w-md text-xs text-muted-foreground">
@@ -899,6 +1052,7 @@ export default function DispenseForm({
                                 value={patientName}
                                 onChange={(event) => setPatientName(event.target.value)}
                                 maxLength={255}
+                                required
                                 autoFocus
                             />
                             <InputError message={personErrors.patient_name} />
@@ -944,6 +1098,7 @@ export default function DispenseForm({
                                     value={doctorName}
                                     onChange={(event) => setDoctorName(event.target.value)}
                                     maxLength={255}
+                                    required
                                     autoFocus
                                 />
                                 <InputError message={personErrors.doctor_name} />
@@ -959,6 +1114,7 @@ export default function DispenseForm({
                                         setDoctorLicense(event.target.value.toUpperCase())
                                     }
                                     maxLength={255}
+                                    required
                                 />
                                 <InputError message={personErrors.doctor_license_no} />
                             </div>

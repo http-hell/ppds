@@ -2,13 +2,37 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\UniqueMedicineDetails;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMedicineRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'medicine_sku' => is_string($this->input('medicine_sku'))
+                ? mb_strtoupper(trim($this->input('medicine_sku')))
+                : $this->input('medicine_sku'),
+            'medicine_brand' => $this->normalizeText($this->input('medicine_brand')) ?? '',
+            'generic_name' => $this->normalizeText($this->input('generic_name')),
+            'dosage_form' => $this->normalizeText($this->input('dosage_form')),
+        ]);
+    }
+
     public function authorize(): bool
     {
         return true;
+    }
+
+    private function normalizeText(mixed $value): mixed
+    {
+        if (! is_string($value)) {
+            return $value;
+        }
+
+        $collapsed = preg_replace('/\s+/u', ' ', trim($value));
+
+        return trim($collapsed ?? $value);
     }
 
     public function rules(): array
@@ -23,10 +47,9 @@ class StoreMedicineRequest extends FormRequest
             ],
 
             'medicine_brand' => [
-                'required',
                 'string',
                 'max:255',
-                "regex:~\A[\pL\pN\s.,()+/'-]+\z~u",
+                "regex:~\A[\pL\pN\s.,()+/'-]*\z~u",
             ],
 
             'generic_name' => [
@@ -34,6 +57,7 @@ class StoreMedicineRequest extends FormRequest
                 'string',
                 'max:255',
                 "regex:~\A[\pL\pN\s.,()+/'-]+\z~u",
+                new UniqueMedicineDetails(),
             ],
 
             'dosage_mg' => [

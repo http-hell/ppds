@@ -29,6 +29,18 @@ class DomainService
         return $data;
     }
 
+    private function priceToCents(string $price): int
+    {
+        [$whole, $fraction] = array_pad(explode('.', $price, 2), 2, '');
+
+        return ((int) $whole * 100) + (int) str_pad(substr($fraction, 0, 2), 2, '0');
+    }
+
+    private function formatCents(int $cents): string
+    {
+        return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+    }
+
     // -------------------------------------------------------------------------
     // Patients
     // -------------------------------------------------------------------------
@@ -152,14 +164,13 @@ class DomainService
                     ]);
                 }
 
-                $unitPrice  = (float) $medicine->unit_price;
-                $totalPrice = round($unitPrice * $quantity, 2);
+                $unitPriceCents = $this->priceToCents((string) $medicine->unit_price);
 
                 $record->items()->create([
                     'medicine_id'        => $medicine->id,
                     'quantity_dispensed' => $quantity,
-                    'unit_price'         => $unitPrice,
-                    'total_price'        => $totalPrice,
+                    'unit_price'         => $this->formatCents($unitPriceCents),
+                    'total_price'        => $this->formatCents($unitPriceCents * $quantity),
                 ]);
 
                 $medicine->decrement('stock_quantity', $quantity);
@@ -257,14 +268,13 @@ class DomainService
                     ]);
                 }
 
-                $unitPrice  = (float) $medicine->unit_price;
-                $totalPrice = round($unitPrice * $quantity, 2);
+                $unitPriceCents = $this->priceToCents((string) $medicine->unit_price);
 
                 $record->items()->create([
                     'medicine_id'        => $medicine->id,
                     'quantity_dispensed' => $quantity,
-                    'unit_price'         => $unitPrice,
-                    'total_price'        => $totalPrice,
+                    'unit_price'         => $this->formatCents($unitPriceCents),
+                    'total_price'        => $this->formatCents($unitPriceCents * $quantity),
                 ]);
 
                 $medicine->stock_quantity -= $quantity;

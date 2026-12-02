@@ -161,12 +161,9 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
 
                                 {/* Brand name */}
                                 <div className="space-y-2">
-                                    <RequiredLabel htmlFor="medicine_brand">
-                                        Brand name
-                                    </RequiredLabel>
+                                    <Label htmlFor="medicine_brand">Brand name (optional)</Label>
                                     <Input
                                         id="medicine_brand"
-                                        required
                                         maxLength={255}
                                         placeholder="e.g. Biogesic"
                                         value={data.medicine_brand}
@@ -174,6 +171,9 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
                                             setData('medicine_brand', e.target.value)
                                         }
                                     />
+                                    <p className="text-xs text-muted-foreground">
+                                        Leave blank if the medicine has no brand.
+                                    </p>
                                     <InputError message={errors.medicine_brand} />
                                 </div>
 
