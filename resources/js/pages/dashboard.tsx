@@ -56,7 +56,7 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
                 </header>
 
                 <section aria-label="Pharmacy statistics">
-                    <dl className="border-border bg-card grid border-y sm:grid-cols-2 lg:grid-cols-5">
+                    <dl className="border-border bg-border grid grid-cols-2 gap-px border sm:grid-cols-3 lg:grid-cols-5">
                         <Stat label="Active medicines" value={stats.total_medicines} />
                         <Stat label="Units in stock" value={stats.total_stock} />
                         <Stat label="Patients" value={stats.total_patients} />
@@ -64,7 +64,7 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
                         <Stat label="Dispensing records" value={stats.total_dispensing_records} />
                     </dl>
                     {stats.low_stock_medicines > 0 && (
-                        <p className="mt-3 text-sm text-amber-800">
+                        <p className="mt-3 rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                             {stats.low_stock_medicines} medicine
                             {stats.low_stock_medicines === 1 ? ' is' : 's are'} low or out of stock.
                             <Link href={route('medicines.index')} className="text-primary ml-1 font-medium underline-offset-4 hover:underline">
@@ -74,7 +74,7 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
                     )}
                 </section>
 
-                <div className="grid gap-10 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1.65fr)_minmax(300px,0.85fr)]">
                     <section className="min-w-0">
                         <div className="border-border flex items-end justify-between gap-4 border-b pb-3">
                             <div>
@@ -90,12 +90,12 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
                         </div>
 
                         {recentRecords.length === 0 ? (
-                            <p className="text-muted-foreground py-10 text-sm">No dispensing records yet. New transactions will appear here.</p>
+                            <p className="text-muted-foreground border-border border-t py-8 text-sm">No dispensing records yet. New transactions will appear here.</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full min-w-[690px] text-left text-sm">
                                     <thead>
-                                        <tr className="border-border text-muted-foreground border-b text-xs">
+                                        <tr className="border-border bg-muted/50 text-muted-foreground border-b text-[11px] font-semibold">
                                             <th className="py-3 pr-4 font-medium">Date</th>
                                             <th className="py-3 pr-4 font-medium">Patient</th>
                                             <th className="py-3 pr-4 font-medium">Prescriber</th>
@@ -139,7 +139,7 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
                         </div>
 
                         {lowStockMedicines.length === 0 ? (
-                            <p className="text-muted-foreground py-10 text-sm">No medicines currently need a stock check.</p>
+                            <p className="text-muted-foreground border-border border-t py-8 text-sm">No medicines currently need a stock check.</p>
                         ) : (
                             <ul className="divide-border/70 divide-y">
                                 {lowStockMedicines.map((medicine) => (
@@ -170,9 +170,9 @@ export default function Dashboard({ stats, recentRecords, lowStockMedicines }: D
 
 function Stat({ label, value }: { label: string; value: number }) {
     return (
-        <div className="border-border border-b px-4 py-4 first:pl-4 sm:px-5 lg:border-r lg:border-b-0 lg:last:border-r-0">
+        <div className="bg-card px-3 py-3 sm:px-4">
             <dt className="text-muted-foreground text-xs font-medium">{label}</dt>
-            <dd className="mt-2 text-2xl font-semibold tracking-tight tabular-nums">{value.toLocaleString()}</dd>
+            <dd className="mt-1.5 text-xl font-semibold tracking-tight tabular-nums">{value.toLocaleString()}</dd>
         </div>
     );
 }

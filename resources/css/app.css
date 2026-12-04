@@ -83,7 +83,7 @@
 }
 
 :root {
-    --background: hsl(45, 16%, 97%);
+    --background: hsl(150, 12%, 97%);
     --foreground: hsl(155, 18%, 15%);
     --card: hsl(0, 0%, 100%);
     --card-foreground: hsl(155, 18%, 15%);
@@ -99,20 +99,20 @@
     --accent-foreground: hsl(158, 34%, 21%);
     --destructive: hsl(0, 84.2%, 60.2%);
     --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(150, 10%, 86%);
-    --input: hsl(150, 10%, 82%);
+    --border: hsl(150, 8%, 87%);
+    --input: hsl(150, 7%, 82%);
     --ring: hsl(158, 48%, 27%);
     --chart-1: hsl(12, 76%, 61%);
     --chart-2: hsl(173, 58%, 39%);
     --chart-3: hsl(197, 37%, 24%);
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.375rem;
+    --radius: 0.5rem;
     --sidebar-background: hsl(0, 0%, 100%);
     --sidebar-foreground: hsl(155, 13%, 25%);
     --sidebar-primary: hsl(158, 48%, 27%);
     --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: hsl(150, 12%, 94%);
+    --sidebar-accent: hsl(153, 28%, 95%);
     --sidebar-accent-foreground: hsl(158, 34%, 21%);
     --sidebar-border: hsl(150, 10%, 88%);
     --sidebar-ring: hsl(158, 48%, 27%);
@@ -165,7 +165,7 @@
 
 @layer components {
     .ppds-page {
-        @apply mx-auto flex w-full max-w-[1500px] flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8;
+        @apply mx-auto flex w-full min-w-0 max-w-[1500px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7;
     }
 
     .ppds-form-page {
@@ -181,19 +181,43 @@
     }
 
     .ppds-page-heading {
-        @apply flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between;
+        @apply flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between;
     }
 
-    .ppds-page-heading > div:first-child > p:first-child {
-        @apply text-[11px] font-semibold tracking-[0.14em] text-primary uppercase;
+    .ppds-page-heading > div:first-child > p:first-child,
+    .ppds-eyebrow {
+        @apply text-[11px] font-semibold tracking-[0.1em] text-primary uppercase;
     }
 
-    .ppds-page-heading h1 {
+    .ppds-page-heading h1,
+    .ppds-title {
         @apply mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem];
     }
 
     .ppds-page-heading > div:first-child > p:last-child {
         @apply mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground;
+    }
+
+    .ppds-description {
+        @apply mt-1.5 max-w-2xl leading-6 text-muted-foreground;
+    }
+
+    .ppds-page-heading > div:first-child {
+        @apply min-w-0;
+    }
+
+    .ppds-page table thead tr {
+        @apply bg-muted/50 text-[11px] font-semibold tracking-normal text-muted-foreground;
+        text-transform: none;
+    }
+
+    .ppds-page table th,
+    .ppds-page table td {
+        @apply px-3 py-3;
+    }
+
+    .ppds-empty-state {
+        @apply border-t border-border py-9 text-center;
     }
 }
 

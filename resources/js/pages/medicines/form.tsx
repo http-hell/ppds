@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, PackagePlus, Save } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 // Common dosage forms used in Philippine community pharmacies.
@@ -116,21 +116,18 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
                             <ArrowLeft /> Back to medicines
                         </Link>
                     </Button>
-                    <p className="text-sm font-medium text-primary">Inventory</p>
-                    <h1 className="mt-0.5 text-2xl font-semibold tracking-tight">{title}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="ppds-eyebrow">Inventory</p>
+                    <h1 className="ppds-title">{title}</h1>
+                    <p className="ppds-description text-sm text-muted-foreground">
                         {editing
                             ? 'Update medicine information, pricing, and current stock.'
                             : 'Add a medicine to the catalog with its current stock and unit price.'}
                     </p>
                 </div>
 
-                <Card className="rounded-xl shadow-sm">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-base">
-                            <PackagePlus className="size-4 text-primary" />
-                            Medicine information
-                        </CardTitle>
+                        <CardTitle>Medicine information</CardTitle>
                         <CardDescription>
                             Fields marked with <span className="text-destructive">*</span> are
                             required.

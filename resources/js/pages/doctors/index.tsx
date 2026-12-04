@@ -13,7 +13,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { Pencil, Search, Stethoscope, Trash2, UserPlus } from 'lucide-react';
+import { Pencil, Search, Trash2, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { SharedData } from '@/types';
 
@@ -106,16 +106,16 @@ export default function DoctorIndex({ doctors, search }: DoctorIndexProps) {
                     </Button>
                 </div>
 
-                <Card className="rounded-xl shadow-sm">
-                    <CardContent className="p-4 md:p-6">
+                <Card>
+                    <CardContent className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
                         {flash.success && (
-                            <div role="status" className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+                            <div role="status" className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
                                 {flash.success}
                             </div>
                         )}
 
-                        <form onSubmit={submitSearch} className="mb-5 flex flex-col gap-3 sm:flex-row">
-                            <div className="relative flex-1">
+                        <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-3 sm:flex-row">
+                            <div className="relative min-w-0 flex-1">
                                 <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                                 <Input
                                     aria-label="Search doctors"
@@ -141,9 +141,8 @@ export default function DoctorIndex({ doctors, search }: DoctorIndexProps) {
                         </form>
 
                         {doctors.data.length === 0 ? (
-                            <div className="rounded-lg border border-dashed bg-muted/20 px-6 py-14 text-center">
-                                <Stethoscope className="mx-auto size-9 text-muted-foreground" />
-                                <h2 className="mt-4 font-semibold">
+                            <div className="ppds-empty-state">
+                                <h2 className="font-medium">
                                     {search ? 'No matching doctors' : 'No doctors yet'}
                                 </h2>
                                 <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
@@ -162,7 +161,7 @@ export default function DoctorIndex({ doctors, search }: DoctorIndexProps) {
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[760px] text-left text-sm">
                                         <thead>
-                                            <tr className="border-b text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                                            <tr className="border-b bg-muted/50 text-[11px] font-semibold text-muted-foreground">
                                                 <th className="px-3 py-3">#</th>
                                                 <th className="px-3 py-3">Doctor name</th>
                                                 <th className="px-3 py-3">License no.</th>

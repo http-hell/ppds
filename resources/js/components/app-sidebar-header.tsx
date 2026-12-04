@@ -11,7 +11,7 @@ export function AppSidebarHeader({ breadcrumbs = [] }: { breadcrumbs?: Breadcrum
             <div className="min-w-0 flex-1">
                 <Breadcrumbs breadcrumbs={breadcrumbs} />
             </div>
-            <Link href={route('dashboard')} aria-label="PPDS dashboard">
+            <Link href={route('dashboard')} aria-label="PPDS dashboard" className="hidden shrink-0 sm:block">
                 <AppLogo className="h-7 w-auto max-w-[112px] sm:max-w-[132px]" />
             </Link>
         </header>

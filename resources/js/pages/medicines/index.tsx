@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { PackagePlus, Pencil, Pill, Search, Trash2 } from 'lucide-react';
+import { PackagePlus, Pencil, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
 interface Medicine {
@@ -67,12 +67,12 @@ const amount = new Intl.NumberFormat(undefined, {
 
 function StockBadge({ quantity, threshold }: { quantity: number; threshold: number }) {
     if (quantity === 0) {
-        return <span className="inline-flex rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-medium text-red-700">Out of stock</span>;
+        return <span className="inline-flex rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Out of stock</span>;
     }
     if (quantity <= threshold) {
-        return <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">Low stock</span>;
+        return <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Low stock</span>;
     }
-    return <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">In stock</span>;
+    return <span className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">In stock</span>;
 }
 
 export default function MedicineIndex({ medicines, search, stockStatus, stockCounts, lowStockThreshold }: MedicineIndexProps) {
@@ -140,19 +140,19 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                     </Button>
                 </div>
 
-                <Card className="rounded-xl shadow-sm">
-                    <CardContent className="p-4 md:p-6">
+                <Card>
+                    <CardContent className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
                         {flash.success && (
                             <div
                                 role="status"
-                                className="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
+                                className="mb-5 rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"
                             >
                                 {flash.success}
                             </div>
                         )}
 
-                        <form onSubmit={submitSearch} className="mb-5 flex flex-col gap-3 sm:flex-row">
-                            <div className="relative flex-1">
+                        <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-3 sm:flex-row">
+                            <div className="relative min-w-0 flex-1">
                                 <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
                                 <Input
                                     aria-label="Search medicines"
@@ -179,12 +179,13 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                             )}
                         </form>
 
-                        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="Filter medicines by stock status">
+                        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filter medicines by stock status">
                             {stockFilters.map((filter) => (
                                 <Button
                                     key={filter.value}
                                     type="button"
                                     variant={stockStatus === filter.value ? 'default' : 'outline'}
+                                    size="sm"
                                     aria-pressed={stockStatus === filter.value}
                                     onClick={() =>
                                         router.get(
@@ -208,9 +209,8 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                         </div>
 
                         {medicines.data.length === 0 ? (
-                            <div className="bg-muted/20 rounded-lg border border-dashed px-6 py-14 text-center">
-                                <Pill className="text-muted-foreground mx-auto size-9" />
-                                <h2 className="mt-4 font-semibold">
+                            <div className="ppds-empty-state">
+                                <h2 className="font-medium">
                                     {medicines.total === 0 && !search && stockStatus === 'all'
                                         ? 'Your medicine catalog is empty'
                                         : 'No matching medicines'}
@@ -236,7 +236,7 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[760px] text-left text-sm">
                                         <thead>
-                                            <tr className="text-muted-foreground border-b text-xs font-medium tracking-wide uppercase">
+                                            <tr className="border-b bg-muted/50 text-[11px] font-semibold text-muted-foreground">
                                                 <th className="px-3 py-3">#</th>
                                                 <th className="px-3 py-3">Medicine</th>
                                                 <th className="px-3 py-3">SKU</th>

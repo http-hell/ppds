@@ -649,9 +649,9 @@ export default function DispenseForm({
                             <ArrowLeft /> Back to dispensing records
                         </Link>
                     </Button>
-                    <p className="text-sm font-medium text-primary">Prescription dispensing</p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="ppds-eyebrow">Prescription dispensing</p>
+                    <h1 className="ppds-title">{title}</h1>
+                    <p className="ppds-description text-sm text-muted-foreground">
                         Record patient and prescriber details, then select medicines and quantities.
                     </p>
                 </div>
@@ -659,7 +659,7 @@ export default function DispenseForm({
                 {(missingPeople || noAvailableMedicine) && (
                     <div
                         role="status"
-                        className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+                        className="flex gap-3 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
                     >
                         <AlertCircle className="mt-0.5 size-5 shrink-0" />
                         <p>
@@ -672,14 +672,14 @@ export default function DispenseForm({
                 )}
 
                 <form onSubmit={submit} className="space-y-6">
-                    <Card className="rounded-xl shadow-sm">
+                    <Card>
                         <CardHeader>
                             <CardTitle>Prescription details</CardTitle>
                             <CardDescription>
                                 Choose the patient and prescribing doctor for this record.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="grid gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14rem]">
+                        <CardContent className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14rem]">
                             {/* Patient */}
                             <div className="space-y-2">
                                 <RequiredLabel htmlFor="patient_id">Patient</RequiredLabel>
@@ -783,7 +783,7 @@ export default function DispenseForm({
                         </CardContent>
                     </Card>
 
-                    <Card className="rounded-xl shadow-sm">
+                    <Card>
                         <CardHeader>
                             <CardTitle>Medicines</CardTitle>
                             <CardDescription>
@@ -805,7 +805,7 @@ export default function DispenseForm({
                                 return (
                                     <div
                                         key={index}
-                                        className="rounded-lg border bg-background p-4 md:p-5"
+                                        className="rounded-md border bg-background p-4 md:p-5"
                                     >
                                         <div className="mb-4 flex items-center justify-between">
                                             <p className="text-sm font-semibold">
@@ -997,7 +997,7 @@ export default function DispenseForm({
                         </CardContent>
                     </Card>
 
-                    <Card className="rounded-xl border-primary/20 bg-primary/[0.03] shadow-sm">
+                    <Card>
                         <CardContent className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <p className="text-sm text-muted-foreground">Estimated total</p>

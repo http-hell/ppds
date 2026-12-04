@@ -1,9 +1,10 @@
-import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
+import { SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 
 export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage();
+    const { isMobile, setOpenMobile } = useSidebar();
     // Strip query string and trailing slash for matching.
     const currentPath = page.url.split('?')[0].replace(/\/$/, '');
 
@@ -25,13 +26,19 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
     }
 
     return (
-        <SidebarGroup className="px-2 py-3">
+        <SidebarGroup className="px-2 py-4">
             <SidebarGroupLabel className="px-3 text-[10px] font-semibold tracking-[0.14em] uppercase">Workspace</SidebarGroupLabel>
             <SidebarMenu>
                 {items.map((item) => (
                     <SidebarMenuItem key={item.title}>
                         <SidebarMenuButton asChild isActive={isActive(item.url)}>
-                            <Link href={item.url} prefetch>
+                            <Link
+                                href={item.url}
+                                prefetch
+                                onClick={() => {
+                                    if (isMobile) setOpenMobile(false);
+                                }}
+                            >
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>
                             </Link>

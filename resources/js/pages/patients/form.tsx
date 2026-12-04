@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save, UserPlus } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 interface Patient {
@@ -61,21 +61,18 @@ export default function PatientForm({ patient }: { patient: Patient | null }) {
                             <ArrowLeft /> Back to patients
                         </Link>
                     </Button>
-                    <p className="text-sm font-medium text-primary">Patient care</p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="ppds-eyebrow">Patient care</p>
+                    <h1 className="ppds-title">{title}</h1>
+                    <p className="ppds-description text-sm text-muted-foreground">
                         {editing
                             ? "Update the patient's name."
                             : 'Register a new patient to include them in dispensing records.'}
                     </p>
                 </div>
 
-                <Card className="rounded-xl shadow-sm">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <UserPlus className="size-5 text-primary" />
-                            Patient information
-                        </CardTitle>
+                        <CardTitle>Patient information</CardTitle>
                         <CardDescription>
                             Fields marked with <span className="text-destructive">*</span> are required.
                         </CardDescription>

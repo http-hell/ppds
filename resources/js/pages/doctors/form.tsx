@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Save, Stethoscope } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 
 interface Doctor {
@@ -64,21 +64,18 @@ export default function DoctorForm({ doctor }: { doctor: Doctor | null }) {
                             <ArrowLeft /> Back to doctors
                         </Link>
                     </Button>
-                    <p className="text-sm font-medium text-primary">Prescribers</p>
-                    <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="ppds-eyebrow">Prescribers</p>
+                    <h1 className="ppds-title">{title}</h1>
+                    <p className="ppds-description text-sm text-muted-foreground">
                         {editing
                             ? "Update the doctor's name or license number."
                             : 'Register a new prescribing doctor to include them in dispensing records.'}
                     </p>
                 </div>
 
-                <Card className="rounded-xl shadow-sm">
+                <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                            <Stethoscope className="size-5 text-primary" />
-                            Doctor information
-                        </CardTitle>
+                        <CardTitle>Doctor information</CardTitle>
                         <CardDescription>
                             Fields marked with <span className="text-destructive">*</span> are required.
                             The license number is stored in uppercase.
