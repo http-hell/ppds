@@ -27,6 +27,12 @@ class MedicineController extends Controller
         $lowStockThreshold = (int) config('medicine.low_stock_threshold', 10);
 
         $query = Medicine::query()
+            ->with(['dispenseItems' => fn ($items) => $items
+                ->with([
+                    'dispenseRecord.patient',
+                    'dispenseRecord.doctor',
+                ])
+                ->orderByDesc('id')])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('medicine_sku', 'like', "%{$search}%")

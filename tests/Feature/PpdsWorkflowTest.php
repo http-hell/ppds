@@ -790,4 +790,103 @@ class PpdsWorkflowTest extends TestCase
 
         $this->assertDatabaseHas('doctors', ['id' => $doctor->id, 'deleted_at' => null]);
     }
+
+    public function test_patient_doctor_and_dispensing_pages_include_their_own_history_with_archived_labels(): void
+    {
+        $this->actingAs(User::factory()->create());
+
+        $patient = Patient::create(['patient_name' => 'History Patient']);
+        $archivedPatient = Patient::create(['patient_name' => 'Archived History Patient']);
+        $doctor = Doctor::create([
+            'doctor_license_no' => 'DR-HISTORY-ACTIVE',
+            'doctor_name' => 'History Doctor',
+        ]);
+        $archivedDoctor = Doctor::create([
+            'doctor_license_no' => 'DR-HISTORY-ARCHIVED',
+            'doctor_name' => 'Archived History Doctor',
+        ]);
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-DETAIL-HISTORY',
+            'medicine_brand' => 'History Brand',
+            'generic_name' => 'History Generic',
+            'dosage_mg' => 250,
+            'dosage_form' => 'Tablet',
+            'stock_quantity' => 20,
+            'unit_price' => 3.50,
+        ]);
+
+        $createRecord = function (
+            Patient $recordPatient,
+            Doctor $recordDoctor,
+            int $quantity,
+            string $date,
+        ) use ($medicine): DispenseRecord {
+            $record = DispenseRecord::create([
+                'patient_id' => $recordPatient->id,
+                'doctor_id' => $recordDoctor->id,
+                'dispense_date' => $date,
+            ]);
+            $record->items()->create([
+                'medicine_id' => $medicine->id,
+                'quantity_dispensed' => $quantity,
+                'unit_price' => '3.50',
+                'total_price' => number_format(3.50 * $quantity, 2, '.', ''),
+            ]);
+
+            return $record;
+        };
+
+        $patientRecord = $createRecord($patient, $doctor, 2, now()->subDays(2)->toDateString());
+        $doctorRecord = $createRecord($archivedPatient, $doctor, 5, now()->subDay()->toDateString());
+        $archivedDoctorRecord = $createRecord($patient, $archivedDoctor, 7, now()->toDateString());
+        $archivedPatient->delete();
+        $archivedDoctor->delete();
+        $patientRecord->delete();
+
+        $this->get(route('medicines.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('medicines.data.0.id', $medicine->id)
+                ->has('medicines.data.0.dispense_items', 3)
+                ->where('medicines.data.0.dispense_items.0.dispense_record.id', $archivedDoctorRecord->id)
+                ->where('medicines.data.0.dispense_items.0.dispense_record.doctor.doctor_name', 'Archived History Doctor')
+                ->where('medicines.data.0.dispense_items.0.quantity_dispensed', 7)
+            );
+
+        $medicine->delete();
+
+        $this->get(route('patients.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('patients.data', 1)
+                ->where('patients.data.0.id', $patient->id)
+                ->has('patients.data.0.dispense_records', 2)
+                ->where('patients.data.0.dispense_records.0.id', $archivedDoctorRecord->id)
+                ->where('patients.data.0.dispense_records.0.doctor.doctor_name', 'Archived History Doctor')
+                ->where('patients.data.0.dispense_records.0.items.0.medicine.medicine_brand', 'History Brand')
+                ->where('patients.data.0.dispense_records.0.items.0.medicine.dosage_form', 'Tablet')
+                ->where('patients.data.0.dispense_records.0.items.0.quantity_dispensed', 7)
+            );
+
+        $this->get(route('doctors.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('doctors.data', 1)
+                ->where('doctors.data.0.id', $doctor->id)
+                ->has('doctors.data.0.dispense_records', 2)
+                ->where('doctors.data.0.dispense_records.0.id', $doctorRecord->id)
+                ->where('doctors.data.0.dispense_records.0.patient.patient_name', 'Archived History Patient')
+                ->where('doctors.data.0.dispense_records.1.id', $patientRecord->id)
+                ->where('doctors.data.0.dispense_records.0.items.0.quantity_dispensed', 5)
+            );
+
+        $this->get(route('dispense-records.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('records.data', 2)
+                ->where('records.data.0.id', $archivedDoctorRecord->id)
+                ->where('records.data.0.patient.patient_name', 'History Patient')
+                ->where('records.data.0.doctor.doctor_license_no', 'DR-HISTORY-ARCHIVED')
+                ->where('records.data.0.items.0.medicine.medicine_brand', 'History Brand')
+                ->where('records.data.0.items.0.unit_price', '3.50')
+                ->where('records.data.0.items.0.total_price', '24.50')
+                ->where('records.data.1.id', $doctorRecord->id)
+            );
+    }
 }

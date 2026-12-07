@@ -26,7 +26,7 @@ class DispenseItem extends Model
 
     public function dispenseRecord(): BelongsTo
     {
-        return $this->belongsTo(DispenseRecord::class);
+        return $this->belongsTo(DispenseRecord::class)->withTrashed();
     }
 
     public function medicine(): BelongsTo

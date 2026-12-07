@@ -21,6 +21,14 @@ class PatientController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         $patients = Patient::query()
+            ->with(['dispenseRecords' => fn ($query) => $query
+                ->withTrashed()
+                ->with([
+                    'doctor:id,doctor_name,doctor_license_no',
+                    'items.medicine',
+                ])
+                ->orderByDesc('dispense_date')
+                ->orderByDesc('id')])
             ->when($search !== '', fn ($q) => $q->where('patient_name', 'like', '%' . $search . '%'))
             ->orderBy('patient_name')
             ->paginate(5)

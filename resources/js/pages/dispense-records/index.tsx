@@ -1,3 +1,4 @@
+import { DispensingDetailDialog, type DispenseHistoryRecord } from '@/components/dispensing-detail-dialog';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,30 +13,14 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import type { SharedData } from '@/types';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Pencil, PlusCircle, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import type { SharedData } from '@/types';
 
-interface DispenseItem {
-    id: number;
-    quantity_dispensed: number;
-    unit_price: string;
-    total_price: string;
-    medicine: {
-        id: number;
-        medicine_brand: string;
-        generic_name: string;
-        medicine_sku: string;
-    };
-}
-
-interface DispenseRecord {
-    id: number;
-    dispense_date: string;
+interface DispenseRecord extends DispenseHistoryRecord {
     patient: { id: number; patient_name: string };
     doctor: { id: number; doctor_name: string; doctor_license_no: string };
-    items: DispenseItem[];
 }
 
 interface PaginationLink {
@@ -66,16 +51,13 @@ const numberFormat = new Intl.NumberFormat(undefined, {
 export default function DispensingIndex({ records, search }: DispensingIndexProps) {
     const [query, setQuery] = useState(search);
     const [deleteTarget, setDeleteTarget] = useState<DispenseRecord | null>(null);
+    const [detailTarget, setDetailTarget] = useState<DispenseRecord | null>(null);
     const { flash } = usePage<SharedData>().props;
     const { delete: destroy, processing: deleting } = useForm();
 
     function submitSearch(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        router.get(
-            route('dispense-records.index'),
-            { search: query },
-            { preserveState: true, replace: true },
-        );
+        router.get(route('dispense-records.index'), { search: query }, { preserveState: true, replace: true });
     }
 
     function handleDelete() {
@@ -92,18 +74,17 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
 
             <AlertDialog
                 open={deleteTarget !== null}
-                onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+                onOpenChange={(open) => {
+                    if (!open) setDeleteTarget(null);
+                }}
             >
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete dispensing record?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Record <strong>#{deleteTarget?.id}</strong> for{' '}
-                            <strong>{deleteTarget?.patient.patient_name}</strong> on{' '}
-                            <strong>{deleteTarget?.dispense_date}</strong> will be removed from
-                            the active list. Dispensing items and medicine inventory will not be
-                            affected. This action can be undone by an administrator from the
-                            database.
+                            Record <strong>#{deleteTarget?.id}</strong> for <strong>{deleteTarget?.patient.patient_name}</strong> on{' '}
+                            <strong>{deleteTarget?.dispense_date}</strong> will be removed from the active list. Dispensing items and medicine
+                            inventory will not be affected. This action can be undone by an administrator from the database.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
@@ -118,17 +99,19 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <DispensingDetailDialog
+                detail={detailTarget ? { type: 'record', data: detailTarget } : null}
+                onOpenChange={(open) => {
+                    if (!open) setDetailTarget(null);
+                }}
+            />
 
             <main className="ppds-page">
                 <div className="ppds-page-heading">
                     <div>
-                        <p className="text-sm font-medium text-primary">Patient care</p>
-                        <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-                            Dispensing Records
-                        </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Review dispensed medicines, patients, prescribers, and totals.
-                        </p>
+                        <p className="text-primary text-sm font-medium">Patient care</p>
+                        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Dispensing Records</h1>
+                        <p className="text-muted-foreground mt-1 text-sm">Review dispensed medicines, patients, prescribers, and totals.</p>
                     </div>
                     <Button asChild>
                         <Link href={route('dispense-records.create')}>
@@ -138,7 +121,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                 </div>
 
                 <Card>
-                    <CardContent className="px-4 pb-4 pt-4 sm:px-5 sm:pb-5">
+                    <CardContent className="px-4 pt-4 pb-4 sm:px-5 sm:pb-5">
                         {flash.success && (
                             <div
                                 role="status"
@@ -151,10 +134,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                         {/* Search */}
                         <form onSubmit={submitSearch} className="mb-4 flex flex-col gap-3 sm:flex-row">
                             <div className="relative min-w-0 flex-1">
-                                <Search
-                                    className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                                    aria-hidden="true"
-                                />
+                                <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
                                 <Input
                                     aria-label="Search dispensing records"
                                     className="pl-9"
@@ -172,11 +152,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                     variant="ghost"
                                     onClick={() => {
                                         setQuery('');
-                                        router.get(
-                                            route('dispense-records.index'),
-                                            {},
-                                            { preserveState: true, replace: true },
-                                        );
+                                        router.get(route('dispense-records.index'), {}, { preserveState: true, replace: true });
                                     }}
                                 >
                                     Clear
@@ -186,10 +162,8 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
 
                         {records.data.length === 0 ? (
                             <div className="ppds-empty-state">
-                                <h2 className="font-medium">
-                                    {search ? 'No matching records' : 'No dispensing records yet'}
-                                </h2>
-                                <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+                                <h2 className="font-medium">{search ? 'No matching records' : 'No dispensing records yet'}</h2>
+                                <p className="text-muted-foreground mx-auto mt-1 max-w-md text-sm">
                                     {search
                                         ? 'Try searching by patient name, doctor name, medicine name, or date.'
                                         : 'When a prescription is dispensed, its patient, doctor, medicines, and total will be listed here.'}
@@ -207,7 +181,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                 <div className="overflow-x-auto">
                                     <table className="w-full min-w-[900px] text-left text-sm">
                                         <thead>
-                                            <tr className="border-b bg-muted/50 text-[11px] font-semibold text-muted-foreground">
+                                            <tr className="bg-muted/50 text-muted-foreground border-b text-[11px] font-semibold">
                                                 <th className="px-3 py-3">#</th>
                                                 <th className="px-3 py-3">Date</th>
                                                 <th className="px-3 py-3">Patient</th>
@@ -219,32 +193,43 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                         </thead>
                                         <tbody className="divide-y">
                                             {records.data.map((record, index) => {
-                                                const total = record.items.reduce(
-                                                    (sum, item) => sum + Number(item.total_price),
-                                                    0,
-                                                );
-                                                const rowNumber =
-                                                    (records.from ?? 1) + index;
+                                                const total = record.items.some((item) => item.total_price === null || item.total_price === undefined)
+                                                    ? null
+                                                    : record.items.reduce((sum, item) => sum + Number(item.total_price), 0);
+                                                const rowNumber = (records.from ?? 1) + index;
 
                                                 return (
                                                     <tr
                                                         key={record.id}
-                                                        className="align-top hover:bg-muted/30"
+                                                        className="cursor-pointer align-top hover:bg-muted/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                                        tabIndex={0}
+                                                        aria-label={`View dispensing transaction ${record.id}`}
+                                                        onClick={() => setDetailTarget(record)}
+                                                        onKeyDown={(event) => {
+                                                            if (
+                                                                event.target === event.currentTarget &&
+                                                                (event.key === 'Enter' || event.key === ' ')
+                                                            ) {
+                                                                event.preventDefault();
+                                                                setDetailTarget(record);
+                                                            }
+                                                        }}
                                                     >
-                                                        <td className="px-3 py-3.5 text-muted-foreground tabular-nums">
-                                                            {rowNumber}
+                                                        <td className="text-muted-foreground px-3 py-3.5 tabular-nums">
+                                                            <button
+                                                                type="button"
+                                                                className="hover:text-primary hover:underline"
+                                                                aria-label={`View dispensing transaction ${record.id}`}
+                                                                onClick={() => setDetailTarget(record)}
+                                                            >
+                                                                {rowNumber} · #{record.id}
+                                                            </button>
                                                         </td>
-                                                        <td className="px-3 py-3.5 tabular-nums text-muted-foreground">
-                                                            {record.dispense_date}
-                                                        </td>
-                                                        <td className="px-3 py-3.5 font-medium">
-                                                            {record.patient.patient_name}
-                                                        </td>
+                                                        <td className="text-muted-foreground px-3 py-3.5 tabular-nums">{record.dispense_date}</td>
+                                                        <td className="px-3 py-3.5 font-medium">{record.patient.patient_name}</td>
                                                         <td className="px-3 py-3.5">
-                                                            <p className="font-medium">
-                                                                {record.doctor.doctor_name}
-                                                            </p>
-                                                            <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                                                            <p className="font-medium">{record.doctor.doctor_name}</p>
+                                                            <p className="text-muted-foreground mt-0.5 font-mono text-xs">
                                                                 {record.doctor.doctor_license_no}
                                                             </p>
                                                         </td>
@@ -253,39 +238,28 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                                                 {record.items.map((item) => (
                                                                     <li key={item.id}>
                                                                         <span className="font-medium">
-                                                                            {item.medicine.medicine_brand}
+                                                                            {item.medicine?.medicine_brand ?? 'Medicine no longer available'}
                                                                         </span>
                                                                         <span className="text-muted-foreground">
                                                                             {' · '}
-                                                                            {item.quantity_dispensed} ×{' '}
-                                                                            {numberFormat.format(
-                                                                                Number(item.unit_price),
-                                                                            )}
+                                                                            {item.quantity_dispensed} × {numberFormat.format(Number(item.unit_price))}
                                                                             {' = '}
-                                                                            {numberFormat.format(
-                                                                                Number(item.total_price),
-                                                                            )}
+                                                                            {numberFormat.format(Number(item.total_price))}
                                                                         </span>
                                                                     </li>
                                                                 ))}
                                                             </ul>
                                                         </td>
                                                         <td className="px-3 py-3.5 text-right font-semibold tabular-nums">
-                                                            {numberFormat.format(total)}
+                                                            {total === null ? '—' : numberFormat.format(total)}
                                                         </td>
-                                                        <td className="px-3 py-3.5">
+                                                        <td
+                                                            className="px-3 py-3.5"
+                                                            onClick={(event) => event.stopPropagation()}
+                                                        >
                                                             <div className="flex items-center justify-end gap-2">
-                                                                <Button
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    asChild
-                                                                >
-                                                                    <Link
-                                                                        href={route(
-                                                                            'dispense-records.edit',
-                                                                            record.id,
-                                                                        )}
-                                                                    >
+                                                                <Button variant="outline" size="sm" asChild>
+                                                                    <Link href={route('dispense-records.edit', record.id)}>
                                                                         <Pencil className="size-3.5" />
                                                                         Edit
                                                                     </Link>
@@ -294,9 +268,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                                                     variant="outline"
                                                                     size="sm"
                                                                     className="border-destructive/40 text-destructive hover:border-destructive hover:bg-destructive/10"
-                                                                    onClick={() =>
-                                                                        setDeleteTarget(record)
-                                                                    }
+                                                                    onClick={() => setDeleteTarget(record)}
                                                                 >
                                                                     <Trash2 className="size-3.5" />
                                                                     Delete
@@ -311,20 +283,13 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                 </div>
 
                                 <div className="mt-5 flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-muted-foreground text-sm">
                                         Showing {records.data.length} of {records.total} record
                                         {records.total !== 1 ? 's' : ''}
-                                        {search && (
-                                            <span className="ml-1 text-muted-foreground/70">
-                                                matching "{search}"
-                                            </span>
-                                        )}
+                                        {search && <span className="text-muted-foreground/70 ml-1">matching "{search}"</span>}
                                     </p>
                                     {records.last_page > 1 && (
-                                        <nav
-                                            className="flex flex-wrap gap-1"
-                                            aria-label="Dispensing record pages"
-                                        >
+                                        <nav className="flex flex-wrap gap-1" aria-label="Dispensing record pages">
                                             {records.links.map((link, i) =>
                                                 link.url ? (
                                                     <Link
@@ -343,7 +308,7 @@ export default function DispensingIndex({ records, search }: DispensingIndexProp
                                                 ) : (
                                                     <span
                                                         key={i}
-                                                        className="rounded-md border px-3 py-1.5 text-sm text-muted-foreground opacity-50"
+                                                        className="text-muted-foreground rounded-md border px-3 py-1.5 text-sm opacity-50"
                                                         dangerouslySetInnerHTML={{
                                                             __html: link.label,
                                                         }}

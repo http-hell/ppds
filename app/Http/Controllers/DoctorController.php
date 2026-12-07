@@ -21,6 +21,14 @@ class DoctorController extends Controller
         $search = trim((string) $request->input('search', ''));
 
         $doctors = Doctor::query()
+            ->with(['dispenseRecords' => fn ($query) => $query
+                ->withTrashed()
+                ->with([
+                    'patient:id,patient_name',
+                    'items.medicine',
+                ])
+                ->orderByDesc('dispense_date')
+                ->orderByDesc('id')])
             ->when($search !== '', fn ($q) => $q->where(function ($q) use ($search) {
                 $q->where('doctor_name', 'like', '%' . $search . '%')
                   ->orWhere('doctor_license_no', 'like', '%' . $search . '%');

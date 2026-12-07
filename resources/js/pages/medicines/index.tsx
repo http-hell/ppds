@@ -10,6 +10,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+    DispensingDetailDialog,
+    type MedicineDetail,
+} from '@/components/dispensing-detail-dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
@@ -17,16 +21,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { PackagePlus, Pencil, Search, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 
-interface Medicine {
-    id: number;
-    medicine_sku: string;
-    medicine_brand: string;
-    generic_name: string;
-    dosage_mg: number;
-    dosage_form: string | null;
-    stock_quantity: number;
-    unit_price: string;
-}
+type Medicine = MedicineDetail;
 
 interface PaginationLink {
     url: string | null;
@@ -78,6 +73,7 @@ function StockBadge({ quantity, threshold }: { quantity: number; threshold: numb
 export default function MedicineIndex({ medicines, search, stockStatus, stockCounts, lowStockThreshold }: MedicineIndexProps) {
     const [query, setQuery] = useState(search);
     const [deleteTarget, setDeleteTarget] = useState<Medicine | null>(null);
+    const [detailTarget, setDetailTarget] = useState<Medicine | null>(null);
     const { flash } = usePage<SharedData>().props;
     const { delete: destroy, processing: deleting } = useForm();
 
@@ -124,6 +120,12 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+            <DispensingDetailDialog
+                detail={detailTarget ? { type: 'medicine', data: detailTarget } : null}
+                onOpenChange={(open) => {
+                    if (!open) setDetailTarget(null);
+                }}
+            />
 
             <main className="ppds-page">
                 <div className="ppds-page-heading">
@@ -251,7 +253,22 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                                             {medicines.data.map((medicine, index) => {
                                                 const rowNumber = (medicines.from ?? 1) + index;
                                                 return (
-                                                    <tr key={medicine.id} className="hover:bg-muted/30">
+                                                    <tr
+                                                        key={medicine.id}
+                                                        className="cursor-pointer hover:bg-muted/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                                        tabIndex={0}
+                                                        aria-label={`View details for medicine ${medicine.medicine_brand}`}
+                                                        onClick={() => setDetailTarget(medicine)}
+                                                        onKeyDown={(event) => {
+                                                            if (
+                                                                event.target === event.currentTarget &&
+                                                                (event.key === 'Enter' || event.key === ' ')
+                                                            ) {
+                                                                event.preventDefault();
+                                                                setDetailTarget(medicine);
+                                                            }
+                                                        }}
+                                                    >
                                                         <td className="text-muted-foreground px-3 py-3.5 tabular-nums">{rowNumber}</td>
                                                         <td className="px-3 py-3.5">
                                                             <p className="font-medium">{medicine.medicine_brand}</p>
@@ -274,7 +291,10 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                                                         <td className="px-3 py-3.5">
                                                             <StockBadge quantity={medicine.stock_quantity} threshold={lowStockThreshold} />
                                                         </td>
-                                                        <td className="px-3 py-3.5 text-right">
+                                                        <td
+                                                            className="px-3 py-3.5 text-right"
+                                                            onClick={(event) => event.stopPropagation()}
+                                                        >
                                                             <div className="flex justify-end gap-2">
                                                                 <Button variant="outline" size="sm" asChild>
                                                                     <Link href={route('medicines.edit', medicine.id)}>

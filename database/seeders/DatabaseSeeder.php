@@ -11,6 +11,8 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(DemoPharmacySeeder::class);
+        $this->call([
+            PharmacyInitialDataSeeder::class,
+        ]);
     }
 }
