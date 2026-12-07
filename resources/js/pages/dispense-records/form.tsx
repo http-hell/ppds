@@ -83,6 +83,7 @@ interface ItemFormData {
 
 interface DispenseFormData {
     [key: string]: string | ItemFormData[];
+    submission_key: string;
     patient_id: string;
     doctor_id: string;
     dispense_date: string;
@@ -94,6 +95,7 @@ interface DispenseFormProps {
     doctors: Doctor[];
     medicines: Medicine[];
     record: ExistingRecord | null;
+    submissionKey: string;
     minDispenseDate: string;
     maxDispenseDate: string;
 }
@@ -308,6 +310,7 @@ export default function DispenseForm({
     doctors,
     medicines,
     record,
+    submissionKey,
     minDispenseDate,
     maxDispenseDate,
 }: DispenseFormProps) {
@@ -342,6 +345,7 @@ export default function DispenseForm({
     );
 
     const { data, setData, post, put, processing, errors } = useForm<DispenseFormData>({
+        submission_key: record ? '' : submissionKey,
         patient_id:
             record && patients.some((patient) => patient.id === record.patient_id)
                 ? String(record.patient_id)

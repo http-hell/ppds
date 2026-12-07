@@ -56,6 +56,19 @@ export interface MedicineHistoryItem {
     } | null;
 }
 
+export interface StockMovementDetail {
+    id: number;
+    created_at: string;
+    movement_type: string;
+    quantity: number;
+    previous_balance: number;
+    new_balance: number;
+    reason: string;
+    remarks: string | null;
+    dispense_record_id: number | null;
+    user?: { id: number; name: string } | null;
+}
+
 export interface MedicineDetail {
     id: number;
     medicine_sku: string;
@@ -66,6 +79,7 @@ export interface MedicineDetail {
     stock_quantity: number;
     unit_price: string;
     dispense_items: MedicineHistoryItem[];
+    stock_movements: StockMovementDetail[];
 }
 
 export type DispensingDetail =
@@ -126,6 +140,158 @@ function medicineHistoryRecords(medicine: MedicineDetail): DispenseHistoryRecord
             },
         ];
     });
+}
+
+function movementLabel(type: string): string {
+    switch (type) {
+        case 'opening':
+            return 'Opening balance';
+        case 'manual_in':
+            return 'Manual stock in';
+        case 'manual_out':
+            return 'Manual stock out';
+        case 'dispense':
+            return 'Dispensing deduction';
+        case 'reversal':
+            return 'Stock reversal';
+        default:
+            return type.replaceAll('_', ' ');
+    }
+}
+
+function reasonLabel(reason: string): string {
+    const labels: Record<string, string> = {
+        new_purchase: 'New purchase',
+        supplier_delivery: 'Supplier delivery',
+        returned_stock: 'Returned stock',
+        damaged: 'Damaged',
+        expired: 'Expired',
+        inventory_correction: 'Inventory correction',
+        other: 'Other',
+    };
+
+    return labels[reason] ?? reason.replaceAll('_', ' ');
+}
+
+function StockMovementHistory({ movements }: { movements: StockMovementDetail[] }) {
+    const [type, setType] = useState('all');
+    const [reason, setReason] = useState('');
+    const normalizedReason = reason.trim().toLowerCase();
+    const hasFilters = type !== 'all' || normalizedReason !== '';
+    const filteredMovements = useMemo(
+        () =>
+            movements.filter((movement) => {
+                const reasonText = `${reasonLabel(movement.reason)} ${movement.remarks ?? ''}`.toLowerCase();
+
+                return (
+                    (type === 'all' || movement.movement_type === type) &&
+                    (!normalizedReason || reasonText.includes(normalizedReason))
+                );
+            }),
+        [movements, type, normalizedReason],
+    );
+
+    return (
+        <section className="space-y-3">
+            <div className="grid gap-3 md:grid-cols-2">
+                <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                        <label htmlFor="stock-history-type" className="text-muted-foreground text-xs font-medium">
+                            Movement type
+                        </label>
+                        {hasFilters && (
+                            <button
+                                type="button"
+                                className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
+                                onClick={() => {
+                                    setType('all');
+                                    setReason('');
+                                }}
+                            >
+                                Clear filters
+                            </button>
+                        )}
+                    </div>
+                    <select
+                        id="stock-history-type"
+                        className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                        value={type}
+                        onChange={(event) => setType(event.target.value)}
+                    >
+                        <option value="all">All movement types</option>
+                        <option value="opening">Opening balance</option>
+                        <option value="manual_in">Stock In</option>
+                        <option value="manual_out">Stock Out</option>
+                        <option value="dispense">Dispensing</option>
+                        <option value="reversal">Reversal</option>
+                    </select>
+                </div>
+                <div className="space-y-1">
+                    <label htmlFor="stock-history-reason" className="text-muted-foreground text-xs font-medium">
+                        Reason or remarks
+                    </label>
+                    <Input
+                        id="stock-history-reason"
+                        placeholder="Search reason or remarks"
+                        value={reason}
+                        onChange={(event) => setReason(event.target.value)}
+                    />
+                </div>
+            </div>
+            <div className="overflow-x-auto rounded-lg border">
+                <table className="w-full min-w-[960px] text-left text-sm">
+                    <thead>
+                        <tr className="bg-muted/50 text-muted-foreground border-b text-xs font-medium">
+                            <th className="px-3 py-2.5">Date</th>
+                            <th className="px-3 py-2.5">Movement</th>
+                            <th className="px-3 py-2.5 text-right">Qty</th>
+                            <th className="px-3 py-2.5 text-right">Previous</th>
+                            <th className="px-3 py-2.5 text-right">New balance</th>
+                            <th className="px-3 py-2.5">Reason</th>
+                            <th className="px-3 py-2.5">Remarks</th>
+                            <th className="px-3 py-2.5">Responsible user</th>
+                        </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                        {filteredMovements.map((movement) => {
+                            const deduction = ['manual_out', 'dispense'].includes(movement.movement_type);
+                            return (
+                                <tr key={movement.id}>
+                                    <td className="text-muted-foreground whitespace-nowrap px-3 py-2.5 text-xs">
+                                        {new Date(movement.created_at).toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-2.5 font-medium">{movementLabel(movement.movement_type)}</td>
+                                    <td
+                                        className={`px-3 py-2.5 text-right font-medium tabular-nums ${deduction ? 'text-destructive' : 'text-emerald-700'}`}
+                                    >
+                                        {deduction ? '−' : '+'}
+                                        {movement.quantity.toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-2.5 text-right tabular-nums">{movement.previous_balance.toLocaleString()}</td>
+                                    <td className="px-3 py-2.5 text-right font-medium tabular-nums">{movement.new_balance.toLocaleString()}</td>
+                                    <td className="max-w-56 whitespace-normal px-3 py-2.5">{reasonLabel(movement.reason)}</td>
+                                    <td className="max-w-56 whitespace-normal px-3 py-2.5">{movement.remarks || '—'}</td>
+                                    <td className="px-3 py-2.5">{movement.user?.name ?? '—'}</td>
+                                </tr>
+                            );
+                        })}
+                        {filteredMovements.length === 0 && (
+                            <tr>
+                                <td colSpan={8} className="text-muted-foreground px-3 py-8 text-center">
+                                    {movements.length === 0
+                                        ? 'No stock movements have been recorded for this medicine.'
+                                        : 'No stock movements match these filters.'}
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
+            <p className="text-muted-foreground text-xs">
+                Showing {filteredMovements.length} of {movements.length} stock movements.
+            </p>
+        </section>
+    );
 }
 
 function MedicineTable({ record }: { record: DispenseHistoryRecord }) {
@@ -335,6 +501,12 @@ function DispensingHistory({
 export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetailDialogProps) {
     const isOpen = detail !== null;
     const medicineRecords = detail?.type === 'medicine' ? medicineHistoryRecords(detail.data) : [];
+    const medicineDetailId = detail?.type === 'medicine' ? detail.data.id : null;
+    const [medicineHistoryTab, setMedicineHistoryTab] = useState<'stock' | 'dispensing'>('stock');
+
+    useEffect(() => {
+        if (medicineDetailId !== null) setMedicineHistoryTab('stock');
+    }, [medicineDetailId]);
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -464,25 +636,55 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                         </section>
                         <section className="space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h2 className="font-semibold">Dispensing history</h2>
+                                <h2 className="font-semibold">Medicine history</h2>
                                 <div className="text-muted-foreground flex gap-4 text-sm">
                                     <span>
-                                        {medicineRecords.length} transaction{medicineRecords.length === 1 ? '' : 's'}
+                                        {medicineHistoryTab === 'stock'
+                                            ? `${detail.data.stock_movements.length} movement${detail.data.stock_movements.length === 1 ? '' : 's'}`
+                                            : `${medicineRecords.length} transaction${medicineRecords.length === 1 ? '' : 's'}`}
                                     </span>
-                                    <span>
-                                        {detail.data.dispense_items.reduce(
-                                            (total, item) => total + item.quantity_dispensed,
-                                            0,
-                                        )}{' '}
-                                        units dispensed
-                                    </span>
+                                    {medicineHistoryTab === 'dispensing' && (
+                                        <span>
+                                            {detail.data.dispense_items.reduce(
+                                                (total, item) => total + item.quantity_dispensed,
+                                                0,
+                                            )}{' '}
+                                            units dispensed
+                                        </span>
+                                    )}
                                 </div>
                             </div>
-                            <DispensingHistory
-                                key={detail.data.id}
-                                records={medicineRecords}
-                                context="medicine"
-                            />
+                            <div className="flex w-fit gap-1 rounded-md bg-muted p-1" role="tablist" aria-label="Medicine history type">
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={medicineHistoryTab === 'stock'}
+                                    className={`rounded px-3 py-1.5 text-sm ${medicineHistoryTab === 'stock' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                    onClick={() => setMedicineHistoryTab('stock')}
+                                >
+                                    Stock history
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={medicineHistoryTab === 'dispensing'}
+                                    className={`rounded px-3 py-1.5 text-sm ${medicineHistoryTab === 'dispensing' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                    onClick={() => setMedicineHistoryTab('dispensing')}
+                                >
+                                    Dispensing history
+                                </button>
+                            </div>
+                            <div role="tabpanel">
+                                {medicineHistoryTab === 'stock' ? (
+                                    <StockMovementHistory key={detail.data.id} movements={detail.data.stock_movements} />
+                                ) : (
+                                    <DispensingHistory
+                                        key={detail.data.id}
+                                        records={medicineRecords}
+                                        context="medicine"
+                                    />
+                                )}
+                            </div>
                         </section>
                     </>
                 )}

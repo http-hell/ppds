@@ -58,7 +58,6 @@ interface MedicineFormData {
     generic_name: string;
     dosage_mg: string;
     dosage_form: string;
-    stock_quantity: string;
     unit_price: string;
 }
 
@@ -81,7 +80,6 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
         generic_name:   medicine?.generic_name ?? '',
         dosage_mg:      medicine ? String(medicine.dosage_mg) : '',
         dosage_form:    medicine?.dosage_form ?? '',
-        stock_quantity: medicine ? String(medicine.stock_quantity) : '',
         unit_price:     medicine?.unit_price ?? '',
     });
 
@@ -120,8 +118,8 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
                     <h1 className="ppds-title">{title}</h1>
                     <p className="ppds-description text-sm text-muted-foreground">
                         {editing
-                            ? 'Update medicine information, pricing, and current stock.'
-                            : 'Add a medicine to the catalog with its current stock and unit price.'}
+                            ? 'Update medicine information and pricing. Use Adjust Stock on the medicines list to change inventory.'
+                            : 'Add a medicine to the catalog. Record its initial stock from the Medicines list after creating it.'}
                     </p>
                 </div>
 
@@ -236,30 +234,6 @@ export default function MedicineForm({ medicine }: { medicine: Medicine | null }
                                         Optional. Helps identify the physical form of this medicine.
                                     </p>
                                     <InputError message={errors.dosage_form} />
-                                </div>
-
-                                {/* Stock quantity */}
-                                <div className="space-y-2">
-                                    <RequiredLabel htmlFor="stock_quantity">
-                                        Stock quantity
-                                    </RequiredLabel>
-                                    <Input
-                                        id="stock_quantity"
-                                        type="number"
-                                        inputMode="numeric"
-                                        min="0"
-                                        max="100000"
-                                        step="1"
-                                        required
-                                        value={data.stock_quantity}
-                                        onChange={(e) =>
-                                            setData('stock_quantity', e.target.value)
-                                        }
-                                    />
-                                    <p className="text-xs text-muted-foreground">
-                                        Current units available. Set to 0 if out of stock.
-                                    </p>
-                                    <InputError message={errors.stock_quantity} />
                                 </div>
 
                                 {/* Unit price */}

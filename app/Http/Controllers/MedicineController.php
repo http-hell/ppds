@@ -6,9 +6,11 @@ use App\Models\Medicine;
 use App\Services\DomainService;
 use App\Http\Requests\StoreMedicineRequest;
 use App\Http\Requests\UpdateMedicineRequest;
+use App\Http\Requests\AdjustMedicineStockRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,6 +34,10 @@ class MedicineController extends Controller
                     'dispenseRecord.patient',
                     'dispenseRecord.doctor',
                 ])
+                ->orderByDesc('id')])
+            ->with(['stockMovements' => fn ($movements) => $movements
+                ->with('user:id,name')
+                ->orderByDesc('created_at')
                 ->orderByDesc('id')])
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($query) use ($search) {
@@ -62,6 +68,7 @@ class MedicineController extends Controller
             'stockStatus' => $stockStatus,
             'stockCounts' => $stockCounts,
             'lowStockThreshold' => $lowStockThreshold,
+            'stockAdjustmentToken' => (string) Str::uuid(),
         ]);
     }
 
@@ -101,6 +108,17 @@ class MedicineController extends Controller
         return redirect()
             ->route('medicines.index')
             ->with('success', 'Medicine updated successfully.');
+    }
+
+    public function adjustStock(
+        AdjustMedicineStockRequest $request,
+        Medicine $medicine,
+    ): RedirectResponse {
+        $this->service->adjustMedicineStock($medicine, $request->validated());
+
+        return redirect()
+            ->route('medicines.index')
+            ->with('success', 'Stock adjusted successfully.');
     }
 
     public function destroy(Medicine $medicine): RedirectResponse

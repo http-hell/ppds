@@ -35,6 +35,8 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('medicines', MedicineController::class)
         ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);
+    Route::post('medicines/{medicine}/stock-movements', [MedicineController::class, 'adjustStock'])
+        ->name('medicines.stock-movements.store');
 
     Route::resource('dispense-records', DispenseRecordController::class)
         ->only(['index', 'create', 'store', 'edit', 'update', 'destroy']);

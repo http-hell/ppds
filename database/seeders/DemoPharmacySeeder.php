@@ -34,6 +34,7 @@ class PharmacyInitialDataSeeder extends Seeder
 
                 if ($medicine->wasRecentlyCreated) {
                     $added['medicines']++;
+                    app(DomainService::class)->recordOpeningStock($medicine);
                 }
 
                 $medicines[$medicine->medicine_sku] = $medicine;

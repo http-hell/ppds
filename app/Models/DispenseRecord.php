@@ -15,6 +15,7 @@ class DispenseRecord extends Model
         'patient_id',
         'doctor_id',
         'dispense_date',
+        'submission_key',
     ];
 
     protected function casts(): array

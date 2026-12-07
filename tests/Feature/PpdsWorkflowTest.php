@@ -9,6 +9,7 @@ use App\Models\Patient;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -65,12 +66,12 @@ class PpdsWorkflowTest extends TestCase
             'medicine_brand' => 'Pain Relief',
             'generic_name' => 'Acetaminophen',
             'dosage_mg' => 500,
-            'stock_quantity' => 25,
             'unit_price' => 12.50,
         ])->assertRedirect(route('medicines.index'));
 
         $medicine = Medicine::firstOrFail();
         $this->assertSame('MED-001', $medicine->medicine_sku);
+        $this->assertSame(0, $medicine->stock_quantity);
 
         $this->get(route('medicines.edit', $medicine))
             ->assertOk()
@@ -85,15 +86,269 @@ class PpdsWorkflowTest extends TestCase
             'medicine_brand' => 'Pain Relief Plus',
             'generic_name' => 'Acetaminophen',
             'dosage_mg' => 500,
-            'stock_quantity' => 30,
             'unit_price' => 13.00,
         ])->assertRedirect(route('medicines.index'));
+
+        $this->putJson(route('medicines.update', $medicine), [
+            'medicine_sku' => 'MED-001',
+            'medicine_brand' => 'Pain Relief Plus',
+            'generic_name' => 'Acetaminophen',
+            'dosage_mg' => 500,
+            'stock_quantity' => 30,
+            'unit_price' => 13.00,
+        ])->assertUnprocessable()->assertJsonValidationErrors('stock_quantity');
 
         $this->assertDatabaseHas('medicines', [
             'id' => $medicine->id,
             'medicine_brand' => 'Pain Relief Plus',
-            'stock_quantity' => 30,
+            'stock_quantity' => 0,
         ]);
+
+        $this->from(route('medicines.create'))
+            ->post(route('medicines.store'), [
+                'medicine_sku' => 'MED-002',
+                'medicine_brand' => 'Other pain relief',
+                'generic_name' => 'Ibuprofen',
+                'dosage_mg' => 200,
+                'stock_quantity' => 10,
+                'unit_price' => 5.00,
+            ])
+            ->assertRedirect(route('medicines.create'))
+            ->assertSessionHasErrors('stock_quantity');
+    }
+
+    public function test_manual_stock_adjustments_record_balances_reason_and_user_and_prevent_negative_stock(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-ADJUST',
+            'medicine_brand' => 'Adjustable medicine',
+            'generic_name' => 'Adjustment generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 8,
+            'unit_price' => 1.00,
+        ]);
+
+        $stockIn = [
+            'direction' => 'in',
+            'quantity' => 5,
+            'reason' => 'supplier_delivery',
+            'remarks' => 'Delivery invoice INV-42',
+            'request_key' => '43e61bb4-ccab-4b79-9a9d-cd20e0fb0f31',
+        ];
+        $this->post(route('medicines.stock-movements.store', $medicine), $stockIn)
+            ->assertRedirect(route('medicines.index'));
+        $this->post(route('medicines.stock-movements.store', $medicine), $stockIn)
+            ->assertRedirect(route('medicines.index'));
+
+        $this->post(route('medicines.stock-movements.store', $medicine), [
+            'direction' => 'out',
+            'quantity' => 3,
+            'reason' => 'damaged',
+            'request_key' => '7f23cb3c-7f6d-4861-bafe-1abecaf4d11d',
+        ])->assertRedirect(route('medicines.index'));
+
+        $this->from(route('medicines.index'))
+            ->post(route('medicines.stock-movements.store', $medicine), [
+                'direction' => 'out',
+                'quantity' => 11,
+                'reason' => 'damaged',
+                'request_key' => 'e7f337f0-b120-44c8-883f-4d602ca4287b',
+            ])
+            ->assertRedirect(route('medicines.index'))
+            ->assertSessionHasErrors('quantity');
+
+        $this->assertSame(10, $medicine->fresh()->stock_quantity);
+        $this->assertDatabaseHas('stock_movements', [
+            'medicine_id' => $medicine->id,
+            'user_id' => $user->id,
+            'movement_type' => 'manual_in',
+            'quantity' => 5,
+            'previous_balance' => 8,
+            'new_balance' => 13,
+            'reason' => 'supplier_delivery',
+            'remarks' => 'Delivery invoice INV-42',
+        ]);
+        $this->assertDatabaseHas('stock_movements', [
+            'medicine_id' => $medicine->id,
+            'movement_type' => 'manual_out',
+            'quantity' => 3,
+            'previous_balance' => 13,
+            'new_balance' => 10,
+            'reason' => 'damaged',
+        ]);
+        $this->assertSame(2, $medicine->stockMovements()->count());
+    }
+
+    public function test_stock_adjustments_reject_invalid_quantities_and_allow_the_configured_maximum(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-QUANTITY-LIMITS',
+            'medicine_brand' => 'Quantity limits medicine',
+            'generic_name' => 'Quantity limits generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 0,
+            'unit_price' => 1.00,
+        ]);
+        $invalidQuantities = [
+            ['value' => 0, 'key' => '08a0b743-ea7a-4b0d-a4b4-9a1485da1bb2'],
+            ['value' => -1, 'key' => '2748ae1c-7935-4465-8ded-b81436089b60'],
+            ['value' => 1.5, 'key' => '62176eb4-8616-4d24-a4e0-f58f4ca0a115'],
+            ['value' => '1e2', 'key' => 'fc806f1a-a966-4152-baf0-06fa451c19be'],
+            ['value' => 1000000, 'key' => 'fb84fa7d-e270-4855-8c12-72ba44885130'],
+        ];
+
+        foreach ($invalidQuantities as $invalid) {
+            $this->postJson(route('medicines.stock-movements.store', $medicine), [
+                'direction' => 'in',
+                'quantity' => $invalid['value'],
+                'reason' => 'new_purchase',
+                'request_key' => $invalid['key'],
+            ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
+        }
+
+        $this->assertSame(0, $medicine->fresh()->stock_quantity);
+        $this->assertSame(0, $medicine->stockMovements()->count());
+
+        $this->post(route('medicines.stock-movements.store', $medicine), [
+            'direction' => 'in',
+            'quantity' => 999999,
+            'reason' => 'new_purchase',
+            'request_key' => '3e536e39-7e8e-4e98-b6b0-650b5e427f7f',
+        ])->assertRedirect(route('medicines.index'));
+
+        $this->assertSame(999999, $medicine->fresh()->stock_quantity);
+
+        $this->post(route('medicines.stock-movements.store', $medicine), [
+            'direction' => 'out',
+            'quantity' => 999999,
+            'reason' => 'inventory_correction',
+            'request_key' => 'aad45cf0-d8ab-4aad-9f48-6616a48adba3',
+        ])->assertRedirect(route('medicines.index'));
+
+        $this->assertSame(0, $medicine->fresh()->stock_quantity);
+
+        $largerInventory = Medicine::create([
+            'medicine_sku' => 'MED-OUT-OVER-MILLION',
+            'medicine_brand' => 'Large inventory medicine',
+            'generic_name' => 'Large inventory generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 1000000,
+            'unit_price' => 1.00,
+        ]);
+        $this->post(route('medicines.stock-movements.store', $largerInventory), [
+            'direction' => 'out',
+            'quantity' => 1000000,
+            'reason' => 'inventory_correction',
+            'request_key' => '591e79a3-f7b5-48a5-9ccb-d50f041f7db5',
+        ])->assertRedirect(route('medicines.index'));
+        $this->assertSame(0, $largerInventory->fresh()->stock_quantity);
+    }
+
+    public function test_duplicate_dispensing_submission_deducts_stock_only_once(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $patient = Patient::create(['patient_name' => 'Duplicate submission patient']);
+        $doctor = Doctor::create([
+            'doctor_license_no' => 'DR-DUPLICATE-SUBMISSION',
+            'doctor_name' => 'Duplicate submission doctor',
+        ]);
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-DUPLICATE-SUBMISSION',
+            'medicine_brand' => 'Duplicate submission medicine',
+            'generic_name' => 'Duplicate submission generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 10,
+            'unit_price' => 1.00,
+        ]);
+        $submission = [
+            'submission_key' => '1df7c2d9-7171-47d8-a3e9-24387d6ff3dc',
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'dispense_date' => now(config('app.timezone'))->toDateString(),
+            'items' => [
+                ['medicine_id' => $medicine->id, 'quantity_dispensed' => 4],
+            ],
+        ];
+
+        $this->post(route('dispense-records.store'), $submission)
+            ->assertRedirect(route('dispense-records.index'));
+        $this->post(route('dispense-records.store'), $submission)
+            ->assertRedirect(route('dispense-records.index'));
+
+        $this->assertSame(6, $medicine->fresh()->stock_quantity);
+        $this->assertSame(1, DispenseRecord::count());
+        $this->assertSame(1, $medicine->stockMovements()->where('movement_type', 'dispense')->count());
+    }
+
+    public function test_medicine_index_includes_stock_movement_history_with_responsible_user(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-STOCK-HISTORY',
+            'medicine_brand' => 'History medicine',
+            'generic_name' => 'History generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 4,
+            'unit_price' => 1.00,
+        ]);
+        app(\App\Services\DomainService::class)->adjustMedicineStock($medicine, [
+            'direction' => 'in',
+            'quantity' => 2,
+            'reason' => 'supplier_delivery',
+        ]);
+
+        $this->get(route('medicines.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('medicines.data.0.stock_movements.0.movement_type', 'manual_in')
+                ->where('medicines.data.0.stock_movements.0.user.name', $user->name)
+            );
+    }
+
+    public function test_stock_movement_migration_backfills_existing_dispense_deductions(): void
+    {
+        $medicine = Medicine::create([
+            'medicine_sku' => 'MED-LEGACY-STOCK',
+            'medicine_brand' => 'Legacy medicine',
+            'generic_name' => 'Legacy generic',
+            'dosage_mg' => 100,
+            'stock_quantity' => 6,
+            'unit_price' => 1.00,
+        ]);
+        $patient = Patient::create(['patient_name' => 'Legacy patient']);
+        $doctor = Doctor::create([
+            'doctor_license_no' => 'DR-LEGACY-STOCK',
+            'doctor_name' => 'Legacy doctor',
+        ]);
+        $record = DispenseRecord::create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'dispense_date' => now()->subDay()->toDateString(),
+        ]);
+        $item = $record->items()->create([
+            'medicine_id' => $medicine->id,
+            'quantity_dispensed' => 4,
+            'unit_price' => '1.00',
+            'total_price' => '4.00',
+        ]);
+
+        Schema::dropIfExists('stock_movements');
+        $migration = require base_path('database/migrations/2026_12_07_000000_create_stock_movements_table.php');
+        $migration->up();
+
+        $movements = $medicine->stockMovements()->orderBy('id')->get();
+        $this->assertCount(2, $movements);
+        $this->assertSame('opening', $movements[0]->movement_type);
+        $this->assertSame(10, $movements[0]->new_balance);
+        $this->assertSame('dispense', $movements[1]->movement_type);
+        $this->assertSame(4, $movements[1]->quantity);
+        $this->assertSame(10, $movements[1]->previous_balance);
+        $this->assertSame(6, $movements[1]->new_balance);
+        $this->assertSame($record->id, $movements[1]->dispense_record_id);
+        $this->assertSame($item->id, $movements[1]->dispense_item_id);
     }
 
     public function test_medicine_duplicates_use_normalized_product_details_and_unique_skus(): void
@@ -105,7 +360,6 @@ class PpdsWorkflowTest extends TestCase
             'generic_name' => 'Losartan',
             'dosage_mg' => 50,
             'dosage_form' => 'Tablet',
-            'stock_quantity' => 10,
             'unit_price' => 4.50,
         ];
         $createMedicine = function (string $sku, array $overrides = []) use ($product) {
@@ -145,8 +399,10 @@ class PpdsWorkflowTest extends TestCase
             ->assertSessionHasErrors('medicine_sku');
 
         $medicine = Medicine::where('medicine_sku', 'LOSARTAN-50')->firstOrFail();
+        $editableProduct = $product;
+        unset($editableProduct['stock_quantity']);
         $this->put(route('medicines.update', $medicine), [
-            ...$product,
+            ...$editableProduct,
             'medicine_sku' => 'losartan-50',
             'generic_name' => ' LOSARTAN ',
             'medicine_brand' => ' BRAND   A ',
@@ -154,7 +410,7 @@ class PpdsWorkflowTest extends TestCase
         ])->assertRedirect(route('medicines.index'));
 
         $this->from(route('medicines.edit', $medicine))->put(route('medicines.update', $medicine), [
-            ...$product,
+            ...$editableProduct,
             'medicine_sku' => 'losartan-50',
             'dosage_mg' => 25,
         ])
@@ -173,7 +429,6 @@ class PpdsWorkflowTest extends TestCase
             'generic_name' => 'Metformin',
             'dosage_mg' => 500,
             'dosage_form' => 'Tablet',
-            'stock_quantity' => 10,
             'unit_price' => 1.50,
         ];
         $this->post('/medicines', [
@@ -213,7 +468,6 @@ class PpdsWorkflowTest extends TestCase
             'medicine_brand' => 'Price validation medicine',
             'generic_name' => 'Generic medicine',
             'dosage_mg' => 100,
-            'stock_quantity' => 10,
         ];
 
         foreach ([-0.01, 10000.01, 99999999999] as $price) {
@@ -228,11 +482,13 @@ class PpdsWorkflowTest extends TestCase
 
         $medicine = Medicine::firstOrFail();
         $this->assertSame(10000.0, (float) $medicine->unit_price);
+        $editableMedicineData = $medicineData;
+        unset($editableMedicineData['stock_quantity']);
 
         foreach ([-0.01, 10000.01, 99999999999] as $price) {
             $this->from(route('medicines.edit', $medicine))
                 ->put(route('medicines.update', $medicine), [
-                    ...$medicineData,
+                    ...$editableMedicineData,
                     'unit_price' => $price,
                 ])
                 ->assertRedirect(route('medicines.edit', $medicine))
@@ -240,7 +496,7 @@ class PpdsWorkflowTest extends TestCase
         }
 
         $this->put(route('medicines.update', $medicine), [
-            ...$medicineData,
+            ...$editableMedicineData,
             'unit_price' => 0,
         ])->assertRedirect(route('medicines.index'));
 
@@ -426,6 +682,21 @@ class PpdsWorkflowTest extends TestCase
         $record->refresh()->load('items');
         $this->assertSame(5, $medicine->fresh()->stock_quantity);
         $this->assertSame(5, $record->items->first()->quantity_dispensed);
+        $this->assertSame(
+            ['dispense', 'reversal', 'dispense'],
+            $medicine->stockMovements()->orderBy('id')->pluck('movement_type')->all(),
+        );
+
+        $this->put(route('dispense-records.update', $record), [
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'dispense_date' => $today,
+            'items' => [
+                ['medicine_id' => $medicine->id, 'quantity_dispensed' => 5],
+            ],
+        ])->assertRedirect(route('dispense-records.index'));
+
+        $this->assertSame(5, $medicine->fresh()->stock_quantity);
     }
 
     public function test_dispensing_more_than_available_stock_fails_without_changing_stock(): void

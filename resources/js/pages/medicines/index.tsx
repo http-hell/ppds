@@ -14,6 +14,7 @@ import {
     DispensingDetailDialog,
     type MedicineDetail,
 } from '@/components/dispensing-detail-dialog';
+import { AdjustStockDialog } from '@/components/adjust-stock-dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import type { SharedData } from '@/types';
@@ -44,6 +45,7 @@ interface MedicineIndexProps {
     stockStatus: StockStatus;
     stockCounts: Record<StockStatus, number>;
     lowStockThreshold: number;
+    stockAdjustmentToken: string;
 }
 
 type StockStatus = 'all' | 'in_stock' | 'low_stock' | 'out_of_stock';
@@ -62,18 +64,38 @@ const amount = new Intl.NumberFormat(undefined, {
 
 function StockBadge({ quantity, threshold }: { quantity: number; threshold: number }) {
     if (quantity === 0) {
-        return <span className="inline-flex rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">Out of stock</span>;
+        return (
+            <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+                Out of stock
+            </span>
+        );
     }
     if (quantity <= threshold) {
-        return <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Low stock</span>;
+        return (
+            <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                Low stock
+            </span>
+        );
     }
-    return <span className="inline-flex rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">In stock</span>;
+    return (
+        <span className="inline-flex shrink-0 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
+            In stock
+        </span>
+    );
 }
 
-export default function MedicineIndex({ medicines, search, stockStatus, stockCounts, lowStockThreshold }: MedicineIndexProps) {
+export default function MedicineIndex({
+    medicines,
+    search,
+    stockStatus,
+    stockCounts,
+    lowStockThreshold,
+    stockAdjustmentToken,
+}: MedicineIndexProps) {
     const [query, setQuery] = useState(search);
     const [deleteTarget, setDeleteTarget] = useState<Medicine | null>(null);
     const [detailTarget, setDetailTarget] = useState<Medicine | null>(null);
+    const [adjustmentTarget, setAdjustmentTarget] = useState<Medicine | null>(null);
     const { flash } = usePage<SharedData>().props;
     const { delete: destroy, processing: deleting } = useForm();
 
@@ -124,6 +146,14 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                 detail={detailTarget ? { type: 'medicine', data: detailTarget } : null}
                 onOpenChange={(open) => {
                     if (!open) setDetailTarget(null);
+                }}
+            />
+            <AdjustStockDialog
+                medicine={adjustmentTarget}
+                lowStockThreshold={lowStockThreshold}
+                requestKey={stockAdjustmentToken}
+                onOpenChange={(open) => {
+                    if (!open) setAdjustmentTarget(null);
                 }}
             />
 
@@ -288,7 +318,7 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                                                         <td className="px-3 py-3.5 text-right tabular-nums">
                                                             {medicine.stock_quantity.toLocaleString()}
                                                         </td>
-                                                        <td className="px-3 py-3.5">
+                                                        <td className="whitespace-nowrap px-3 py-3.5">
                                                             <StockBadge quantity={medicine.stock_quantity} threshold={lowStockThreshold} />
                                                         </td>
                                                         <td
@@ -296,6 +326,16 @@ export default function MedicineIndex({ medicines, search, stockStatus, stockCou
                                                             onClick={(event) => event.stopPropagation()}
                                                         >
                                                             <div className="flex justify-end gap-2">
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    className="px-2.5"
+                                                                    onClick={() => setAdjustmentTarget(medicine)}
+                                                                >
+                                                                    <PackagePlus className="size-3.5" />
+                                                                    Adjust stock
+                                                                </Button>
                                                                 <Button variant="outline" size="sm" asChild>
                                                                     <Link href={route('medicines.edit', medicine.id)}>
                                                                         <Pencil className="size-3.5" />

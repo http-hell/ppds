@@ -11,6 +11,7 @@ use App\Models\Medicine;
 use App\Services\DomainService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,6 +71,7 @@ class DispenseRecordController extends Controller
             'doctors'   => $doctors,
             'medicines' => $medicines,
             'record'    => null,
+            'submissionKey' => (string) Str::uuid(),
             ...$this->dispenseDateLimits(),
         ]);
     }
@@ -111,6 +113,7 @@ class DispenseRecordController extends Controller
             'doctors'   => $doctors,
             'medicines' => $medicines,
             'record'    => $dispense_record,
+            'submissionKey' => '',
             ...$this->dispenseDateLimits(),
         ]);
     }

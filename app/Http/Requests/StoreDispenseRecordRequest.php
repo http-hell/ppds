@@ -3,10 +3,18 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreDispenseRecordRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (! $this->filled('submission_key')) {
+            $this->merge(['submission_key' => (string) Str::uuid()]);
+        }
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -17,6 +25,7 @@ class StoreDispenseRecordRequest extends FormRequest
         $today = now(config('app.timezone'));
 
         return [
+            'submission_key' => ['required', 'uuid'],
             'patient_id' => [
                 'required',
                 'integer',

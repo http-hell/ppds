@@ -33,4 +33,9 @@ class Medicine extends Model
     {
         return $this->hasMany(DispenseItem::class);
     }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
 }

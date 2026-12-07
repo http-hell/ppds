@@ -73,12 +73,7 @@ class StoreMedicineRequest extends FormRequest
                 'max:100',
             ],
 
-            'stock_quantity' => [
-                'required',
-                'integer',
-                'min:0',
-                'max:100000',
-            ],
+            'stock_quantity' => ['prohibited'],
 
             'unit_price' => [
                 'required',
@@ -99,8 +94,6 @@ class StoreMedicineRequest extends FormRequest
             'generic_name.regex'       => 'The generic name contains unsupported characters.',
             'dosage_mg.min'            => 'Dosage must be at least 1 mg.',
             'dosage_mg.max'            => 'Dosage cannot exceed 100,000 mg.',
-            'stock_quantity.min'       => 'Stock quantity cannot be negative.',
-            'stock_quantity.max'       => 'Stock quantity cannot exceed 100,000 units.',
             'unit_price.min'           => 'Unit price cannot be negative.',
             'unit_price.max'           => 'Unit price cannot exceed 10,000.',
         ];
