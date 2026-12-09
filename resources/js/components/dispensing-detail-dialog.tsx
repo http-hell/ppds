@@ -183,17 +183,14 @@ function StockMovementHistory({ movements }: { movements: StockMovementDetail[] 
             movements.filter((movement) => {
                 const reasonText = `${reasonLabel(movement.reason)} ${movement.remarks ?? ''}`.toLowerCase();
 
-                return (
-                    (type === 'all' || movement.movement_type === type) &&
-                    (!normalizedReason || reasonText.includes(normalizedReason))
-                );
+                return (type === 'all' || movement.movement_type === type) && (!normalizedReason || reasonText.includes(normalizedReason));
             }),
         [movements, type, normalizedReason],
     );
 
     return (
-        <section className="space-y-3">
-            <div className="grid gap-3 md:grid-cols-2">
+        <section className="space-y-2">
+            <div className="grid gap-2 md:grid-cols-2">
                 <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
                         <label htmlFor="stock-history-type" className="text-muted-foreground text-xs font-medium">
@@ -214,7 +211,7 @@ function StockMovementHistory({ movements }: { movements: StockMovementDetail[] 
                     </div>
                     <select
                         id="stock-history-type"
-                        className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+                        className="bg-background h-9 w-full rounded-md border px-3 text-sm"
                         value={type}
                         onChange={(event) => setType(event.target.value)}
                     >
@@ -238,18 +235,18 @@ function StockMovementHistory({ movements }: { movements: StockMovementDetail[] 
                     />
                 </div>
             </div>
-            <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full min-w-[960px] text-left text-sm">
+            <div className="overflow-x-auto rounded-md border">
+                <table className="w-full min-w-[840px] text-left text-sm">
                     <thead>
                         <tr className="bg-muted/50 text-muted-foreground border-b text-xs font-medium">
-                            <th className="px-3 py-2.5">Date</th>
-                            <th className="px-3 py-2.5">Movement</th>
-                            <th className="px-3 py-2.5 text-right">Qty</th>
-                            <th className="px-3 py-2.5 text-right">Previous</th>
-                            <th className="px-3 py-2.5 text-right">New balance</th>
-                            <th className="px-3 py-2.5">Reason</th>
-                            <th className="px-3 py-2.5">Remarks</th>
-                            <th className="px-3 py-2.5">Responsible user</th>
+                            <th className="px-2 py-2">Date</th>
+                            <th className="px-2 py-2">Movement</th>
+                            <th className="px-2 py-2 text-right">Qty</th>
+                            <th className="px-2 py-2 text-right">Previous</th>
+                            <th className="px-2 py-2 text-right">New balance</th>
+                            <th className="px-2 py-2">Reason</th>
+                            <th className="px-2 py-2">Remarks</th>
+                            <th className="px-2 py-2">Responsible user</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -257,21 +254,21 @@ function StockMovementHistory({ movements }: { movements: StockMovementDetail[] 
                             const deduction = ['manual_out', 'dispense'].includes(movement.movement_type);
                             return (
                                 <tr key={movement.id}>
-                                    <td className="text-muted-foreground whitespace-nowrap px-3 py-2.5 text-xs">
+                                    <td className="text-muted-foreground px-2 py-2 text-xs whitespace-nowrap">
                                         {new Date(movement.created_at).toLocaleString()}
                                     </td>
-                                    <td className="px-3 py-2.5 font-medium">{movementLabel(movement.movement_type)}</td>
+                                    <td className="px-2 py-2 font-medium">{movementLabel(movement.movement_type)}</td>
                                     <td
-                                        className={`px-3 py-2.5 text-right font-medium tabular-nums ${deduction ? 'text-destructive' : 'text-emerald-700'}`}
+                                        className={`px-2 py-2 text-right font-medium tabular-nums ${deduction ? 'text-destructive' : 'text-emerald-700'}`}
                                     >
                                         {deduction ? '−' : '+'}
                                         {movement.quantity.toLocaleString()}
                                     </td>
-                                    <td className="px-3 py-2.5 text-right tabular-nums">{movement.previous_balance.toLocaleString()}</td>
-                                    <td className="px-3 py-2.5 text-right font-medium tabular-nums">{movement.new_balance.toLocaleString()}</td>
-                                    <td className="max-w-56 whitespace-normal px-3 py-2.5">{reasonLabel(movement.reason)}</td>
-                                    <td className="max-w-56 whitespace-normal px-3 py-2.5">{movement.remarks || '—'}</td>
-                                    <td className="px-3 py-2.5">{movement.user?.name ?? '—'}</td>
+                                    <td className="px-2 py-2 text-right tabular-nums">{movement.previous_balance.toLocaleString()}</td>
+                                    <td className="px-2 py-2 text-right font-medium tabular-nums">{movement.new_balance.toLocaleString()}</td>
+                                    <td className="max-w-56 px-2 py-2 whitespace-normal">{reasonLabel(movement.reason)}</td>
+                                    <td className="max-w-56 px-2 py-2 whitespace-normal">{movement.remarks || '—'}</td>
+                                    <td className="px-2 py-2">{movement.user?.name ?? '—'}</td>
                                 </tr>
                             );
                         })}
@@ -339,8 +336,8 @@ function RecordCard({ record, context }: { record: DispenseHistoryRecord; contex
     const total = transactionTotal(record);
 
     return (
-        <section className="overflow-hidden rounded-lg border">
-            <div className="bg-muted/20 flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <section className="border-border/70 overflow-hidden border-b">
+            <div className="bg-muted/20 border-border/70 flex flex-col gap-2 border-y px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 className="font-medium">Transaction #{record.id}</h3>
                     <p className="text-muted-foreground text-sm">Dispensed {record.dispense_date}</p>
@@ -349,21 +346,13 @@ function RecordCard({ record, context }: { record: DispenseHistoryRecord; contex
                     {context === 'medicine' ? (
                         <div className="space-y-1">
                             <p>
-                                Patient:{' '}
-                                <span className="font-medium">
-                                    {record.patient?.patient_name ?? 'Patient no longer available'}
-                                </span>
+                                Patient: <span className="font-medium">{record.patient?.patient_name ?? 'Patient no longer available'}</span>
                             </p>
                             <p>
-                                Doctor:{' '}
-                                <span className="font-medium">
-                                    {record.doctor?.doctor_name ?? 'Doctor no longer available'}
-                                </span>
+                                Doctor: <span className="font-medium">{record.doctor?.doctor_name ?? 'Doctor no longer available'}</span>
                             </p>
                             {record.doctor?.doctor_license_no && (
-                                <p className="text-muted-foreground font-mono text-xs">
-                                    {record.doctor.doctor_license_no}
-                                </p>
+                                <p className="text-muted-foreground font-mono text-xs">{record.doctor.doctor_license_no}</p>
                             )}
                         </div>
                     ) : context === 'patient' ? (
@@ -384,7 +373,7 @@ function RecordCard({ record, context }: { record: DispenseHistoryRecord; contex
                 </div>
             </div>
             <MedicineTable record={record} />
-            <div className="flex justify-end border-t px-4 py-3 text-sm">
+            <div className="flex justify-end border-t px-3 py-2 text-sm">
                 <span className="text-muted-foreground mr-3">Transaction total</span>
                 <span className="font-semibold tabular-nums">{total === null ? '—' : numberFormat.format(total)}</span>
             </div>
@@ -392,13 +381,7 @@ function RecordCard({ record, context }: { record: DispenseHistoryRecord; contex
     );
 }
 
-function DispensingHistory({
-    records,
-    context,
-}: {
-    records: DispenseHistoryRecord[];
-    context: 'patient' | 'doctor' | 'medicine';
-}) {
+function DispensingHistory({ records, context }: { records: DispenseHistoryRecord[]; context: 'patient' | 'doctor' | 'medicine' }) {
     const [search, setSearch] = useState('');
     const [date, setDate] = useState('');
     const [page, setPage] = useState(1);
@@ -434,8 +417,8 @@ function DispensingHistory({
     }, [date, search]);
 
     return (
-        <section className="space-y-4">
-            <div className="flex flex-col gap-3 sm:flex-row">
+        <section className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row">
                 <Input
                     aria-label="Search dispensing history"
                     placeholder="Search transaction, medicine, or provider"
@@ -452,7 +435,7 @@ function DispensingHistory({
             </div>
 
             {records.length === 0 ? (
-                <div className="rounded-lg border border-dashed px-4 py-8 text-center">
+                <div className="border-y px-4 py-6 text-center">
                     <p className="font-medium">No dispensing history</p>
                     <p className="text-muted-foreground mt-1 text-sm">No dispensing transactions are associated with this record.</p>
                 </div>
@@ -462,7 +445,7 @@ function DispensingHistory({
                 </div>
             ) : (
                 <>
-                    <div className="space-y-4">
+                    <div className="space-y-3">
                         {visibleRecords.map((record) => (
                             <RecordCard key={record.id} record={record} context={context} />
                         ))}
@@ -475,7 +458,7 @@ function DispensingHistory({
                             <div className="flex gap-2">
                                 <button
                                     type="button"
-                                    className="hover:bg-muted rounded-md border px-3 py-1.5 disabled:opacity-50"
+                                    className="hover:bg-muted rounded-md border px-2.5 py-1.5 disabled:opacity-50"
                                     disabled={page === 1}
                                     onClick={() => setPage((current) => current - 1)}
                                 >
@@ -483,7 +466,7 @@ function DispensingHistory({
                                 </button>
                                 <button
                                     type="button"
-                                    className="hover:bg-muted rounded-md border px-3 py-1.5 disabled:opacity-50"
+                                    className="hover:bg-muted rounded-md border px-2.5 py-1.5 disabled:opacity-50"
                                     disabled={page === pageCount}
                                     onClick={() => setPage((current) => current + 1)}
                                 >
@@ -510,26 +493,26 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
 
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-5xl gap-5">
+            <DialogContent className="max-w-4xl gap-4">
                 {detail?.type === 'patient' && (
                     <>
                         <DialogHeader className="pr-8">
                             <DialogTitle>Patient details</DialogTitle>
                             <DialogDescription>Patient #{detail.data.id} · complete dispensing history</DialogDescription>
                         </DialogHeader>
-                        <section className="rounded-lg border px-4 py-3">
-                            <h2 className="text-sm font-semibold">Patient information</h2>
-                            <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+                        <section className="border-b pb-3">
+                            <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Patient information</h2>
+                            <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
                                 <div>
-                                    <dt className="text-muted-foreground">Name</dt>
+                                    <dt className="text-muted-foreground text-xs">Name</dt>
                                     <dd className="font-medium">{detail.data.patient_name}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Patient ID</dt>
+                                    <dt className="text-muted-foreground text-xs">Patient ID</dt>
                                     <dd className="font-medium">#{detail.data.id}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Date added</dt>
+                                    <dt className="text-muted-foreground text-xs">Date added</dt>
                                     <dd className="font-medium">
                                         {new Date(detail.data.created_at).toLocaleDateString(undefined, {
                                             year: 'numeric',
@@ -540,7 +523,7 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                 </div>
                             </dl>
                         </section>
-                        <section className="space-y-3">
+                        <section className="space-y-2">
                             <div className="flex items-center justify-between gap-3">
                                 <h2 className="font-semibold">Dispensing history</h2>
                                 <p className="text-muted-foreground text-sm">
@@ -559,24 +542,24 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                             <DialogTitle>Doctor details</DialogTitle>
                             <DialogDescription>Doctor #{detail.data.id} · complete dispensing activity</DialogDescription>
                         </DialogHeader>
-                        <section className="rounded-lg border px-4 py-3">
-                            <h2 className="text-sm font-semibold">Doctor information</h2>
-                            <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+                        <section className="border-b pb-3">
+                            <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Doctor information</h2>
+                            <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
                                 <div>
-                                    <dt className="text-muted-foreground">Name</dt>
+                                    <dt className="text-muted-foreground text-xs">Name</dt>
                                     <dd className="font-medium">{detail.data.doctor_name}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Doctor ID</dt>
+                                    <dt className="text-muted-foreground text-xs">Doctor ID</dt>
                                     <dd className="font-medium">#{detail.data.id}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">License number</dt>
+                                    <dt className="text-muted-foreground text-xs">License number</dt>
                                     <dd className="font-mono font-medium">{detail.data.doctor_license_no}</dd>
                                 </div>
                             </dl>
                         </section>
-                        <section className="space-y-3">
+                        <section className="space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="font-semibold">Dispensing history</h2>
                                 <div className="text-muted-foreground flex gap-4 text-sm">
@@ -607,34 +590,34 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                 Medicine #{detail.data.id} · SKU {detail.data.medicine_sku}
                             </DialogDescription>
                         </DialogHeader>
-                        <section className="rounded-lg border px-4 py-3">
-                            <h2 className="text-sm font-semibold">Medicine information</h2>
-                            <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+                        <section className="border-b pb-3">
+                            <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Medicine information</h2>
+                            <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
                                 <div>
-                                    <dt className="text-muted-foreground">Generic name</dt>
+                                    <dt className="text-muted-foreground text-xs">Generic name</dt>
                                     <dd className="font-medium">{detail.data.generic_name}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Strength / form</dt>
+                                    <dt className="text-muted-foreground text-xs">Strength / form</dt>
                                     <dd className="font-medium">
                                         {detail.data.dosage_mg} mg · {detail.data.dosage_form ?? 'Form unavailable'}
                                     </dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Current stock</dt>
+                                    <dt className="text-muted-foreground text-xs">Current stock</dt>
                                     <dd className="font-medium tabular-nums">{detail.data.stock_quantity}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Current unit price</dt>
+                                    <dt className="text-muted-foreground text-xs">Current unit price</dt>
                                     <dd className="font-medium tabular-nums">{formatAmount(detail.data.unit_price)}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Medicine ID</dt>
+                                    <dt className="text-muted-foreground text-xs">Medicine ID</dt>
                                     <dd className="font-medium">#{detail.data.id}</dd>
                                 </div>
                             </dl>
                         </section>
-                        <section className="space-y-3">
+                        <section className="space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="font-semibold">Medicine history</h2>
                                 <div className="text-muted-foreground flex gap-4 text-sm">
@@ -645,21 +628,17 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                     </span>
                                     {medicineHistoryTab === 'dispensing' && (
                                         <span>
-                                            {detail.data.dispense_items.reduce(
-                                                (total, item) => total + item.quantity_dispensed,
-                                                0,
-                                            )}{' '}
-                                            units dispensed
+                                            {detail.data.dispense_items.reduce((total, item) => total + item.quantity_dispensed, 0)} units dispensed
                                         </span>
                                     )}
                                 </div>
                             </div>
-                            <div className="flex w-fit gap-1 rounded-md bg-muted p-1" role="tablist" aria-label="Medicine history type">
+                            <div className="bg-muted flex w-fit gap-1 rounded-md p-0.5" role="tablist" aria-label="Medicine history type">
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={medicineHistoryTab === 'stock'}
-                                    className={`rounded px-3 py-1.5 text-sm ${medicineHistoryTab === 'stock' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                    className={`rounded px-2.5 py-1 text-sm ${medicineHistoryTab === 'stock' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                                     onClick={() => setMedicineHistoryTab('stock')}
                                 >
                                     Stock history
@@ -668,7 +647,7 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                     type="button"
                                     role="tab"
                                     aria-selected={medicineHistoryTab === 'dispensing'}
-                                    className={`rounded px-3 py-1.5 text-sm ${medicineHistoryTab === 'dispensing' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                                    className={`rounded px-2.5 py-1 text-sm ${medicineHistoryTab === 'dispensing' ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                                     onClick={() => setMedicineHistoryTab('dispensing')}
                                 >
                                     Dispensing history
@@ -678,11 +657,7 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                 {medicineHistoryTab === 'stock' ? (
                                     <StockMovementHistory key={detail.data.id} movements={detail.data.stock_movements} />
                                 ) : (
-                                    <DispensingHistory
-                                        key={detail.data.id}
-                                        records={medicineRecords}
-                                        context="medicine"
-                                    />
+                                    <DispensingHistory key={detail.data.id} records={medicineRecords} context="medicine" />
                                 )}
                             </div>
                         </section>
@@ -695,24 +670,24 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                             <DialogTitle>Dispensing transaction #{detail.data.id}</DialogTitle>
                             <DialogDescription>Transaction details and dispensed medicine line items</DialogDescription>
                         </DialogHeader>
-                        <section className="rounded-lg border px-4 py-3">
-                            <h2 className="text-sm font-semibold">Transaction information</h2>
-                            <dl className="mt-2 grid gap-3 text-sm sm:grid-cols-3">
+                        <section className="border-b pb-3">
+                            <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">Transaction information</h2>
+                            <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
                                 <div>
-                                    <dt className="text-muted-foreground">Transaction ID</dt>
+                                    <dt className="text-muted-foreground text-xs">Transaction ID</dt>
                                     <dd className="font-medium">#{detail.data.id}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Dispensing date</dt>
+                                    <dt className="text-muted-foreground text-xs">Dispensing date</dt>
                                     <dd className="font-medium">{detail.data.dispense_date}</dd>
                                 </div>
                                 <div>
-                                    <dt className="text-muted-foreground">Patient</dt>
+                                    <dt className="text-muted-foreground text-xs">Patient</dt>
                                     <dd className="font-medium">{detail.data.patient?.patient_name ?? 'Patient no longer available'}</dd>
                                     {detail.data.patient && <dd className="text-muted-foreground text-xs">Patient #{detail.data.patient.id}</dd>}
                                 </div>
                             </dl>
-                            <div className="mt-3 border-t pt-3 text-sm">
+                            <div className="mt-2 border-t pt-2 text-sm">
                                 <p className="text-muted-foreground">Doctor</p>
                                 <p className="font-medium">{detail.data.doctor?.doctor_name ?? 'Doctor no longer available'}</p>
                                 {detail.data.doctor?.doctor_license_no && (
@@ -720,11 +695,11 @@ export function DispensingDetailDialog({ detail, onOpenChange }: DispensingDetai
                                 )}
                             </div>
                         </section>
-                        <section className="space-y-3">
+                        <section className="space-y-2">
                             <h2 className="font-semibold">Dispensed medicines</h2>
-                            <div className="overflow-hidden rounded-lg border">
+                            <div className="overflow-hidden rounded-md border">
                                 <MedicineTable record={detail.data} />
-                                <div className="flex justify-end border-t px-4 py-3 text-sm">
+                                <div className="flex justify-end border-t px-3 py-2 text-sm">
                                     <span className="text-muted-foreground mr-3">Transaction total</span>
                                     <span className="font-semibold tabular-nums">{formatTransactionTotal(detail.data)}</span>
                                 </div>

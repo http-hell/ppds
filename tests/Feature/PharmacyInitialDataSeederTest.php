@@ -10,11 +10,11 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class DemoPharmacySeederTest extends TestCase
+class PharmacyInitialDataSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_demo_seeder_is_repeatable_and_preserves_existing_rows_and_users(): void
+    public function test_initial_data_seeder_is_repeatable_and_preserves_existing_rows_and_users(): void
     {
         $user = User::factory()->create();
         $existingMedicine = Medicine::create([
@@ -28,7 +28,7 @@ class DemoPharmacySeederTest extends TestCase
 
         $this->seed(DatabaseSeeder::class);
         $stockAfterFirstRun = Medicine::query()
-            ->where('medicine_sku', 'like', 'PPDS-DEMO-%')
+            ->where('medicine_sku', 'like', 'MED-%')
             ->orderBy('medicine_sku')
             ->pluck('stock_quantity', 'medicine_sku')
             ->all();
@@ -44,21 +44,16 @@ class DemoPharmacySeederTest extends TestCase
         ]);
         $this->assertDatabaseCount('medicines', 17);
         $this->assertDatabaseCount('patients', 15);
-        $this->assertSame(
-            0,
-            \App\Models\Patient::query()
-                ->where('patient_name', 'like', '%[PPDS Demo]%')
-                ->count()
-        );
+        $this->assertDatabaseHas('patients', ['patient_name' => 'Avery Bennett']);
         $this->assertDatabaseCount('doctors', 5);
         $this->assertDatabaseCount('dispense_records', 15);
         $this->assertDatabaseCount('dispense_items', 30);
         $this->assertDatabaseHas('medicines', [
-            'medicine_sku' => 'PPDS-DEMO-PAR-500',
+            'medicine_sku' => 'MED-PAR-500-001',
             'stock_quantity' => 86,
         ]);
         $this->assertDatabaseHas('medicines', [
-            'medicine_sku' => 'PPDS-DEMO-DIC-50',
+            'medicine_sku' => 'MED-DIC-50-001',
             'stock_quantity' => 4,
         ]);
         $this->assertSame(
@@ -78,7 +73,7 @@ class DemoPharmacySeederTest extends TestCase
         $this->assertSame(
             $stockAfterFirstRun,
             Medicine::query()
-                ->where('medicine_sku', 'like', 'PPDS-DEMO-%')
+                ->where('medicine_sku', 'like', 'MED-%')
                 ->orderBy('medicine_sku')
                 ->pluck('stock_quantity', 'medicine_sku')
                 ->all()
@@ -86,7 +81,7 @@ class DemoPharmacySeederTest extends TestCase
         $this->assertSame(
             0,
             Medicine::query()
-                ->where('medicine_sku', 'like', 'PPDS-DEMO-%')
+                ->where('medicine_sku', 'like', 'MED-%')
                 ->where('stock_quantity', '<', 0)
                 ->count()
         );

@@ -107,7 +107,7 @@
     --chart-3: hsl(197, 37%, 24%);
     --chart-4: hsl(43, 74%, 66%);
     --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
+    --radius: 0.375rem;
     --sidebar-background: hsl(0, 0%, 100%);
     --sidebar-foreground: hsl(155, 13%, 25%);
     --sidebar-primary: hsl(158, 48%, 27%);
@@ -165,7 +165,7 @@
 
 @layer components {
     .ppds-page {
-        @apply mx-auto flex w-full min-w-0 max-w-[1500px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7;
+        @apply mx-auto flex w-full max-w-[1500px] min-w-0 flex-1 flex-col gap-4 px-4 py-4 sm:px-6 sm:py-5 lg:px-8;
     }
 
     .ppds-form-page {
@@ -181,25 +181,25 @@
     }
 
     .ppds-page-heading {
-        @apply flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between;
+        @apply border-border flex flex-col gap-3 border-b pb-3 sm:flex-row sm:items-end sm:justify-between;
     }
 
     .ppds-page-heading > div:first-child > p:first-child,
     .ppds-eyebrow {
-        @apply text-[11px] font-semibold tracking-[0.1em] text-primary uppercase;
+        @apply text-primary text-[11px] font-semibold tracking-[0.1em] uppercase;
     }
 
     .ppds-page-heading h1,
     .ppds-title {
-        @apply mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-[1.75rem];
+        @apply text-foreground mt-1 text-2xl font-semibold tracking-tight;
     }
 
     .ppds-page-heading > div:first-child > p:last-child {
-        @apply mt-1.5 max-w-2xl text-sm leading-6 text-muted-foreground;
+        @apply text-muted-foreground mt-1.5 max-w-2xl text-sm leading-6;
     }
 
     .ppds-description {
-        @apply mt-1.5 max-w-2xl leading-6 text-muted-foreground;
+        @apply text-muted-foreground mt-1.5 max-w-2xl leading-6;
     }
 
     .ppds-page-heading > div:first-child {
@@ -207,18 +207,23 @@
     }
 
     .ppds-page table thead tr {
-        @apply bg-muted/50 text-[11px] font-semibold tracking-normal text-muted-foreground;
+        @apply bg-muted/50 text-muted-foreground text-[11px] font-semibold tracking-normal;
         text-transform: none;
     }
 
-    .ppds-page table th,
-    .ppds-page table td {
-        @apply px-3 py-3;
-    }
-
     .ppds-empty-state {
-        @apply border-t border-border py-9 text-center;
+        @apply border-border border-t py-8 text-center;
     }
+}
+
+.ppds-page table th,
+.ppds-page table td {
+    padding: 0.625rem 0.75rem;
+}
+
+.ppds-page [role='status'] {
+    border-radius: var(--radius);
+    padding: 0.625rem 0.875rem;
 }
 
 .dispense-date-input::-webkit-calendar-picker-indicator {
